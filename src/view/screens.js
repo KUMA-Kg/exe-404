@@ -179,17 +179,6 @@ function cardHTML(inst,act,idx,style){
 }
 
 /* ===== 全体調整2026-12-17: モニター割れ・都市伝説・カードセリフ（表示専用、数値不変） ===== */
-function monitorState(L){return L<=2?"画面管理放送中":L<=6?"画面半壊":L<=9?"画面ほぼ全壊":"画面：全壊・コアの青炎"}
-function crackLevel(L){return L<=2?0:L<=4?1:L<=6?2:L<=9?3:4}
-function crackHTML(L,hideTag){
-  var lv=crackLevel(L);
-  return '<div class="crack-overlay crack-'+lv+'" aria-hidden="true"><svg viewBox="0 0 400 800" preserveAspectRatio="none">'
-  +'<path class="ck ck1" d="M40 60 L90 150 L70 240 L130 330"/><path class="ck ck2" d="M90 150 L170 190 M70 240 L10 300"/>'
-  +'<path class="ck ck3" d="M360 40 L310 160 L350 280 L290 390"/><path class="ck ck4" d="M310 160 L230 210 M350 280 L400 330"/>'
-  +'<path class="ck ck5" d="M200 0 L180 120 L240 230 L190 360 L250 500"/><path class="ck ck6" d="M180 120 L90 170 M240 230 L330 270 M190 360 L90 430"/>'
-  +'<path class="ck ck7" d="M0 560 L110 620 L90 730 L180 800 M110 620 L220 590"/><path class="ck ck8" d="M400 540 L300 630 L340 740 L260 800 M300 630 L190 680"/>'
-  +'</svg>'+(hideTag?"":'<span class="monitor-tag">'+monitorState(L)+'</span>')+'</div>';
-}
 var RUMORS=[
 ["深夜の通路でテケテケ音がしたら、振り返るな","テケテケ音がしたら振り返るな"],
 ["バナナは長さの単位だ。コアまでは何本分だ","コアまではバナナ何本分だ"],
@@ -344,7 +333,7 @@ function renderMap(){
     var status=i===L?"現在地":i<L?"通過":(i===10?"コア":"未到達");
     shaft+='<div class="shaft-row '+cls+'"><span class="lv">第'+i+'層</span><span class="lname">'+LAYER_NAMES[i]+'</span><span class="lstatus">'+status+'</span><span class="ldepth">−'+depthOf(i)+'m</span></div>';
   }
-  return '<div class="screen map-screen">'+hud()+crackHTML(L)+'<div class="flames"></div>'
+  return '<div class="screen map-screen">'+hud()+'<div class="flames"></div>'
   +'<div class="map-head"><h2>第'+L+'層 ― '+LAYER_NAMES[L]+'</h2>'
   +'<div class="depth-line">深度 −'+depthOf(L)+'m ／ '+(L>=10?"最深部":"コアまであと"+(10-L)+"層")+' ／ '+(L<=2?"画面管理放送中":L<=6?"画面半壊":L<=9?"画面ほぼ全壊":"画面全壊")+'</div></div>'
   +'<div class="shaft-current"><div class="cur-head">降下路を1つ選べ</div><div class="choice-grid">'+nodes+'</div></div>'
@@ -684,7 +673,7 @@ function renderBattle(){
     +((heroNum&&Date.now()-heroNum.at<950)
       ?'<span class="hero-dmgnum'+(heroNum.blocked?" blocked-num":"")+'" data-key="hd'+heroNum.key+'" aria-hidden="true">'+heroNum.txt+'</span>'
       :"");
-  return '<div class="screen battle-screen no-sit'+(demonActive()?" demon":"")+(demonImpact?" demon-impacting":"")+(enemyPhase?" enemy-phase":"")+'" style="--board:url('+absURL(boardFor(r.layer))+')"><div class="battle-bg" style="background-image:url('+boardFor(r.layer)+')"></div>'+crackHTML(r.layer)+'<div class="flames"></div>'
+  return '<div class="screen battle-screen no-sit'+(demonActive()?" demon":"")+(demonImpact?" demon-impacting":"")+(enemyPhase?" enemy-phase":"")+'" style="--board:url('+absURL(boardFor(r.layer))+')"><div class="battle-bg" style="background-image:url('+boardFor(r.layer)+')"></div>'+'<div class="flames"></div>'
   +demonImpact
   /* A. mini header 4% */
   +'<div class="b-head"><span>第<b>'+r.layer+'</b>層</span><span>深度<b>−'+depthOf(r.layer)+'m</b></span><span><b>'+b.turn+'</b>ターン目</span><span class="sp"></span>'
@@ -744,13 +733,13 @@ function renderReward(){
   var cards=(S.reward||[]).map(function(r,i){return cardHTML(typeof r==="string"?{id:r,up:false}:r,"reward",i)}).join("");
   var kind=S.bossReward?"boss":(S.run.elite?"elite":"normal");
   if(S.bossReward){
-    return '<div class="screen reward-screen">'+hud()+'<div class="board-strip"><img src="'+BOARD_ART.layer10+'" alt="招かれた鱗。鱗の一枚一枚が天秤の皿になり、同じ顔が映る">'+crackHTML(10)+'</div><div class="flames"></div>'
+    return '<div class="screen reward-screen">'+hud()+'<div class="board-strip"><img src="'+BOARD_ART.layer10+'" alt="招かれた鱗。鱗の一枚一枚が天秤の皿になり、同じ顔が映る">'+'</div><div class="flames"></div>'
     +'<div class="section-h"><div class="kicker">CORE CRACKED ／ コアに亀裂</div><h2>レア札を選べ</h2><p>ボスを倒し、コアに亀裂が入った。だが青い炎は、まだ消えていない。割れた画面から記録を回収し、レア札を1枚だけ次の個体へ移植できる。'+(S.corpseNote?"<br>"+esc(S.corpseNote):"")+(S.demonEnded?"<br>悪魔化は解除された。死体の目が閉じ、操演が戻った。":"")+'</p></div>'
     +'<div class="reward-cards">'+cards+'</div>'
     +'<div class="choices"><button class="btn ghost" data-act="skip">選ばない（継承なし）</button></div>'
     +rateBoxHTML(kind)+'</div>';
   }
-  return '<div class="screen reward-screen">'+hud()+'<div class="board-strip"><img src="'+boardFor(S.run.layer)+'" alt="第'+S.run.layer+'層 '+LAYER_NAMES[S.run.layer]+'の風景">'+crackHTML(S.run.layer)+'</div><div class="flames"></div>'
+  return '<div class="screen reward-screen">'+hud()+'<div class="board-strip"><img src="'+boardFor(S.run.layer)+'" alt="第'+S.run.layer+'層 '+LAYER_NAMES[S.run.layer]+'の風景">'+'</div><div class="flames"></div>'
   +'<div class="section-h"><div class="kicker">PROCESSED ／ 処理完了・深度−'+depthOf(S.run.layer)+'m</div><h2>札を選べ</h2><p>'+(S.corpseNote?esc(S.corpseNote)+"<br>":"")+'割れた画面から記録を回収した。集めるか、組むか。デッキは、お前の体だ。次は上へ――もっと深く。'+(S.demonEnded?"<br>悪魔化は解除された。死体の目が閉じ、操演が戻った。":"")+'<br>ステージクリアで記憶片チップ+1（所持'+S.run.shards+'/10）、自己修復+'+(S.run.elite?7:4)+'。</p></div>'
   +'<div class="reward-cards">'+cards+'</div>'
   +'<div class="choices"><button class="btn ghost" data-act="skip">選ばない（チップ+1）</button></div>'
@@ -773,7 +762,7 @@ function renderAltar(){
     body='<div class="choices"><div class="overlay" style="position:static;background:none;padding:0"><div class="box" style="max-height:none">'+rows+'</div></div>'
     +'<button class="btn ghost" data-act="altar-back">戻る</button></div>';
   }
-  return '<div class="screen">'+hud()+'<div class="board-strip"><img src="'+boardFor(S.run.layer)+'" alt="第'+S.run.layer+'層の祭壇">'+crackHTML(S.run.layer)+'</div><div class="flames"></div>'
+  return '<div class="screen">'+hud()+'<div class="board-strip"><img src="'+boardFor(S.run.layer)+'" alt="第'+S.run.layer+'層の祭壇">'+'</div><div class="flames"></div>'
   +'<div class="section-h"><div class="kicker">ALTAR ／ 祭壇・深度−'+depthOf(S.run.layer)+'m</div><h2>祭壇</h2><p>銀の覆い皿は、開かない。欲を焚き付ける呪いを武器にする民の儀式だ。祈りがまだ温かい中で、1つだけ選べる。'+(S.run.layer===9?"次はボス戦。休んだ分、ボスが昂ぶる（"+bossRageText()+"）。":"次の層は強敵だらけだ。")+'</p></div>'+body+'</div>';
 }
 function renderDeath(){
@@ -823,7 +812,7 @@ function renderStage101(){
   /* 10.1は背景画像ではなくコアキャラとの戦闘（10までと同じ構図: 左ロボ右向き・右コア左向き）。
      負けイベントとして扱い、死んだ後は最後に今の文言をセリフで出す（2026-12-18 熊谷指示） */
   var phase=S.stage101||0;
-  var arena='<div class="battle-bg" style="background-image:url('+BOARD_ART.layer10+')"></div>'+crackHTML(10)
+  var arena='<div class="battle-bg" style="background-image:url('+BOARD_ART.layer10+')"></div>'
   +'<div class="stage101-arena" role="img" aria-label="招かれた鱗の前で、EXE-404が青い目玉のハート型コアと向き合う">'
   +'<img class="stage101-hero" src="'+HERO_ART.normal+'" alt="" draggable="false">'
   +'<img class="stage101-core" src="'+CORE101_ART+'" alt="" draggable="false"></div>';

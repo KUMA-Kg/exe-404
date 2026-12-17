@@ -2078,20 +2078,7 @@ body[data-scr] .screen.bigres-screen{padding-top:min(52vw,215px)}
 @media(prefers-reduced-motion:reduce){.combat .foe.elite-foe .port::before,.combat .foe.boss-foe .port::before,.combat .foe.boss-foe .port::after,.combat .foe .foe-eye-glow{animation:none}}
 .b-head .piles button{height:auto;min-height:0;line-height:1.2;padding:1px}
 
-/* ===== 全体調整2026-12-17: 割れオーバーレイ・噂・カードセリフ・stage10.1（画像生成なし） ===== */
-.crack-overlay{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
-.crack-overlay svg{width:100%;height:100%;display:block}
-.crack-overlay .ck{fill:none;stroke:rgba(240,246,255,.9);stroke-width:2;stroke-linejoin:round;filter:drop-shadow(1px 1px 0 rgba(0,0,0,.8));opacity:0}
-.crack-overlay.crack-1 .ck1,.crack-overlay.crack-1 .ck2{opacity:.45}
-.crack-overlay.crack-2 .ck1,.crack-overlay.crack-2 .ck2,.crack-overlay.crack-2 .ck3,.crack-overlay.crack-2 .ck4{opacity:.65}
-.crack-overlay.crack-3 .ck{opacity:.8}.crack-overlay.crack-3 .ck7,.crack-overlay.crack-3 .ck8{opacity:.45}
-.crack-overlay.crack-4 .ck{opacity:.95}
-.crack-overlay.crack-2{background:radial-gradient(ellipse 45% 30% at 85% 15%,rgba(0,0,0,.45),transparent 70%)}
-.crack-overlay.crack-3{background:radial-gradient(ellipse 55% 38% at 85% 12%,rgba(0,0,0,.62),transparent 72%),radial-gradient(ellipse 40% 30% at 8% 70%,rgba(0,0,0,.5),transparent 70%)}
-.crack-overlay.crack-4{background:radial-gradient(ellipse 70% 45% at 50% 35%,rgba(30,90,255,.28),transparent 70%),linear-gradient(180deg,rgba(0,0,0,.35),transparent 45%,rgba(0,0,0,.55))}
-.monitor-tag{position:absolute;right:8px;top:8px;font-size:10px;font-weight:900;color:#d8ffd0;background:rgba(6,14,30,.82);border:2px solid #000;padding:2px 6px}
-.board-strip .monitor-tag{display:none}
-.battle-screen>.crack-overlay{z-index:1}
+/* ===== 全体調整2026-12-17: 噂・カードセリフ・stage10.1（割れオーバーレイは2026-12-18削除）（画像生成なし） ===== */
 .intrusion-banner{position:absolute;left:50%;top:13%;transform:translateX(-50%);z-index:4;pointer-events:none;white-space:nowrap;font-size:12px;font-weight:900;color:#0d1405;background:#a6ff3e;border:3px solid #000;box-shadow:3px 3px 0 #000;padding:5px 10px;animation:intrusion-in 2.6s ease forwards}
 @keyframes intrusion-in{0%{opacity:0;transform:translate(-50%,-8px)}12%{opacity:1;transform:translate(-50%,0)}78%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.intrusion-banner{animation:none}}
@@ -2420,7 +2407,6 @@ body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;col
 /* 10.1: コアキャラとの戦闘構図（左ロボ右向き・右コア左向き、足元は同じ地面ライン） */
 .stage101-screen{position:relative;overflow:hidden;padding:14px 16px}
 .stage101-screen>.battle-bg{position:absolute;inset:0;z-index:0}
-.stage101-screen>.crack-overlay{z-index:1}
 .stage101-arena{position:relative;z-index:2;width:100%;height:50.4dvh;flex:none}
 .stage101-hero,.stage101-core{position:absolute;bottom:1.3dvh;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
 .stage101-hero{left:0;height:30dvh;z-index:3;filter:drop-shadow(4px 6px 0 rgba(0,0,0,.6))}
