@@ -2432,19 +2432,21 @@ body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;col
      戦闘と同じ150%表示に統一し、画像下端=画面下端（足場帯が画面下に来る）。
    - 報酬/祭壇の帯（board-strip）は object-position 中央で足場が帯の外だったため、
      足場上面が帯の下端に来る位置へ（祭壇132px帯=62%、報酬72px帯=72%）。
+   ※このコメントが閉じておらず全ルールが無効だったため2026-12-18に閉じた。
+   熊谷指摘で背景をさらに上へ: 足場目標を64dvh-115pxから64dvh-135pxへ20px上げる。 */
 .battle-bg{background-size:150% auto;background-repeat:no-repeat;
-  background-position:center calc(64dvh - 115px - min(80vw,352px));background-color:#1a1220}
+  background-position:center calc(64dvh - 135px - min(80vw,352px));background-color:#1a1220}
 .battle-bg::after{background:linear-gradient(180deg,#1a1220 0,
-  #1a1220 calc(64dvh - 115px - min(80vw,352px)),
-  rgba(26,18,32,0) calc(64dvh - 55px - min(80vw,352px)),
+  #1a1220 calc(64dvh - 135px - min(80vw,352px)),
+  rgba(26,18,32,0) calc(64dvh - 75px - min(80vw,352px)),
   rgba(26,18,32,0) 62%,rgba(10,7,16,.55) 100%)}
-.stage101-screen>.battle-bg{background-position:center calc(49.1dvh + 10px - min(80vw,352px))}
+.stage101-screen>.battle-bg{background-position:center calc(49.1dvh - 10px - min(80vw,352px))}
 .stage101-screen>.battle-bg::after{background:linear-gradient(180deg,#1a1220 0,
-  #1a1220 calc(49.1dvh + 10px - min(80vw,352px)),
-  rgba(26,18,32,0) calc(49.1dvh + 70px - min(80vw,352px)),
+  #1a1220 calc(49.1dvh - 10px - min(80vw,352px)),
+  rgba(26,18,32,0) calc(49.1dvh + 50px - min(80vw,352px)),
   rgba(26,18,32,0) 62%,rgba(10,7,16,.55) 100%)}
 .hero-bg,.arena-bg{background-size:150% auto;background-repeat:no-repeat;
-  background-position:center calc(64dvh - 115px - min(80vw,352px))}
+  background-position:center calc(64dvh - 135px - min(80vw,352px))}
 .battle-bg.deep,.hero-bg.deep,.arena-bg.deep{background-image:url(../../assets/boards/layer08-09.webp)}
 body[data-scr=map] .screen,body[data-scr=reward] .screen,
 body[data-scr=altar] .screen,body[data-scr=death] .screen{
