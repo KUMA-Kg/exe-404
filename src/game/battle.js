@@ -83,8 +83,8 @@ function startBattle(kind){
   var scale=1+S.meta.clears*0.12;
   if(!S.run.encounter)genEncounter();
   var enc=S.run.encounter;
-  var mainDef=(kind==="boss")?ENEMY_BY_ID.scales:ENEMY_BY_ID[enc.main];
-  var compIds=(kind==="boss")?[]:enc.companions.slice();
+  var mainDef=(kind==="boss")?ENEMY_BY_ID.scales:(kind==="core101")?ENEMY_BY_ID.core:ENEMY_BY_ID[enc.main];
+  var compIds=(kind==="boss"||kind==="core101")?[]:enc.companions.slice();
   if(elite&&compIds.length===0&&L>=3){ /* 強敵は単独では来ない */
     var extra=ENEMIES.filter(function(e){return e.id!==mainDef.id&&e.tier<=L&&e.id!=="core"&&e.id!=="scales"});
     if(extra.length)compIds.push(pick(extra).id);
@@ -112,6 +112,9 @@ function startBattle(kind){
     if(bossPlan==="chip"){foes[0].block+=BOSS_CHIP_ARMOR;bossNote+="待つ間に鱗が厚くなった（防御"+BOSS_CHIP_ARMOR+"）。"}
     if(bossPlan==="front")bossNote+="先手を取った（"+bossFrontText()+"）。";
   }
+  if(kind==="core101"){ /* 10.1コア戦: 戦闘画面の死にイベント。HP999・攻撃999（2026-12-18 熊谷指示） */
+    foes[0].name="コア";foes[0].hp=foes[0].maxhp=999;foes[0].pattern=[{t:"atk",v:999}];foes[0].idx=0;foes[0].block=0;foes[0].atkUp=0;
+  }
   assignInitialFoeSlots(foes,kind);
   var rested=S.run.afterRest;S.run.afterRest=false;
   var draw=S.run.deck.map(function(d){return{id:d.id,up:d.up,uid:uid()}});
@@ -119,7 +122,7 @@ function startBattle(kind){
   S.battle.target=leftmostAliveTarget(); /* 最初のカーソルは画面左端の生存敵 */
   S.run.elite=elite;
   var names=foes.map(function(e){return e.name}).join("、");
-  blog(names+"が現れた。"+(kind==="boss"?"目的の悪魔だ。駆除する。":foes.length>1?"群れだ。":"")+(rested&&kind!=="boss"?"休憩の代償だ。":"")+(S.run.corpse?"借りた肉がつぶやく。「"+S.run.corpse.line+"」":"糸だけが空を切る。まだ肉を借りていない。")+(demonActive()?"悪魔化は続いている（残り"+S.run.demonTurns+"ターン）。":""));
+  blog(names+"が現れた。"+(kind==="core101"?"ボスが持っていたコアが、青い炎のまま残っている。砕けば終わる。はずだった。":kind==="boss"?"目的の悪魔だ。駆除する。":foes.length>1?"群れだ。":"")+(rested&&kind!=="boss"?"休憩の代償だ。":"")+(S.run.corpse?"借りた肉がつぶやく。「"+S.run.corpse.line+"」":"糸だけが空を切る。まだ肉を借りていない。")+(demonActive()?"悪魔化は続いている（残り"+S.run.demonTurns+"ターン）。":""));
   if(bossNote)blog(bossNote);
   var extraDraw=0;
   if(bossPlan==="front"){S.battle.energy+=BOSS_FRONT_ENERGY;extraDraw+=BOSS_FRONT_DRAW}
@@ -149,7 +152,7 @@ function drawCards(n){
 function totalIncoming(){return S.battle.enemies.reduce(function(s,e){return s+(e.hp>0?intentAtk(e):0)},0)}
 function cardDmg(inst){
   var c=CARDS[inst.id],fx=c.fx;if(!fx.dmg)return 0;
-  var d=fx.dmg+(inst.up?3:0)+demonBonus();
+  var d=fx.dmg+(inst.up?(fx.upDmg!=null?fx.upDmg:3):0)+demonBonus(); /* 強化後の火力下げ分は fx.upDmg（2026-12-18） */
   if(S.battle&&S.battle.str)d+=S.battle.str;
   if(fx.shardDmg)d+=Math.min(10,S.run.shards);
   if(fx.exhaustDmg&&S.battle)d+=Math.min(fx.exhaustCap||12,(S.battle.exhausted||0)*fx.exhaustDmg);
@@ -554,6 +557,9 @@ async function endTurn(){
 }
 function die(cause){
   enemyPhase=false;emit(EV.BATTLE_END,{won:false});
+  if(S.battle&&S.battle.kind==="core101"){ /* コア戦の死にイベント: クリア確定のまま、既存文言のセリフ画面へ */
+    S.stage101=1;S.screen="stage101";S.battle=null;save();return;
+  }
   S.deathDemonSelf=(cause==="demon"); /* 悪魔化の代償・自傷で倒れた場合のみ死亡画面が変わる */
   S.meta.deaths++;S.meta.bodies++;
   S.incentiveChoices=sample(INCENTIVES,3).map(function(x){return x.id});

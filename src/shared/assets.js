@@ -143,8 +143,8 @@ var UI_ART={
   revival:"assets/ui/revival.webp",
   heroScrap:"assets/ui/hero-scrap.webp",          /* 死亡の間：倒れた素体（blocky 2026-12-17） */
   heroRevival:"assets/ui/hero-revival-sprite.webp", /* 継承の間：復活する素体（blocky 2026-12-17） */
-  bgPixel:"assets/ui/bg-pixel.png",
-  bgPixelDeep:"assets/ui/bg-pixel-deep.png"
+  bgPixel:"assets/boards/layer01-02.webp",
+  bgPixelDeep:"assets/boards/layer08-09.webp"
 };
 function cardArt(id){return CARD_ART[id]||ASSET_PLACEHOLDER}
 /* 敵（定義でも戦闘中の個体でもよい）の絵。召喚の子は art に親のIDを持つ。

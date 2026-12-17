@@ -24,7 +24,7 @@ function sample(a,n){return shuffle(a.slice()).slice(0,n)}
 /* 初期デッキ10枚：攻撃・起動5／照準・防御4／執行1 */
 function starterDeck(){return["issei","issei","issei","issei","issei","kaisen","kaisen","kaisen","kaisen","heirei"].map(function(id){return{id:id,up:false}})}
 function startRun(incentiveId){
-  var run={hp:66,maxhp:66,deck:starterDeck(),layer:1,desire:0,shards:3,cool:false,armor:false,choices:null,elite:false,kills:0,afterRest:false,demonTurns:0,seen:[],encounter:null,rareOffset:0,corpse:null};
+  var run={hp:66,maxhp:66,deck:starterDeck(),layer:1,desire:0,shards:0,cool:false,armor:false,choices:null,elite:false,kills:0,afterRest:false,demonTurns:0,seen:[],encounter:null,rareOffset:0,corpse:null};
   if(incentiveId==="hp"){run.maxhp+=12;run.hp+=12}
   if(incentiveId==="shard")run.shards=Math.min(SHARD_MAX,run.shards+3);
   if(incentiveId==="cool")run.cool=true;
@@ -69,13 +69,14 @@ function genChoices(){
 function addShards(n){if(!S.run||n<=0)return 0;var before=S.run.shards;S.run.shards=Math.min(SHARD_MAX,S.run.shards+n);return S.run.shards-before}
 function nextLayer(){
   S.run.layer++;S.battle=null;S.reward=null;
-  if(S.run.layer>10){S.stage101=0;S.screen="stage101"}
+  if(S.run.layer>10){startCore101()}
   else{genChoices();S.screen="map"}
   save();render();
 }
 /* ============ 画面のボタンから呼ぶ操作（分割前はクリック処理の中にあった。処理の順番は同じ） ============ */
 function newGame(){S.incentiveChoices=sample(INCENTIVES,3).map(function(x){return x.id});S.screen="mother";emit(EV.NEW_GAME,{});save();render()}
-function continueRun(){if(S.screen==="stage101"||S.screen==="epilogue"){render();return}S.screen=S.battle?"battle":(S.reward?"reward":"map");if(S.screen==="map"&&(!S.run.choices||S.run.choices.length!==3||typeof S.run.choices[0]==="string"))genChoices();emit(EV.RESUME,{});render()}
+function startCore101(){S.run.layer=10;S.stage101=0;S.run.encounter={main:"core",companions:[]};startBattle("core101")}
+function continueRun(){if(S.screen==="stage101"&&!S.battle){render();return}if(S.screen==="epilogue"){render();return}S.screen=S.battle?"battle":(S.reward?"reward":"map");if(S.screen==="map"&&(!S.run.choices||S.run.choices.length!==3||typeof S.run.choices[0]==="string"))genChoices();emit(EV.RESUME,{});render()}
 function reviveBody(){S.screen="mother";emit(EV.REVIVE,{});save();render()}
 function chooseNode(kind,idx){
   var choice=(S.run.choices||[])[idx];
@@ -89,11 +90,11 @@ function chooseNode(kind,idx){
 }
 function takeReward(idx){var rw=S.reward[idx];if(typeof rw==="string")rw={id:rw,up:false};
   if(S.bossReward){S.meta.inherit={id:rw.id,up:rw.up};S.bossReward=false;S.reward=null;
-    S.incentiveChoices=sample(INCENTIVES,3).map(function(x){return x.id});S.stage101=0;S.screen="stage101";emit(EV.REWARD_TAKEN,{id:rw.id,boss:true});save();render();return}
+    S.incentiveChoices=sample(INCENTIVES,3).map(function(x){return x.id});emit(EV.REWARD_TAKEN,{id:rw.id,boss:true});startCore101();save();render();return}
   S.run.deck.push({id:rw.id,up:rw.up});emit(EV.REWARD_TAKEN,{id:rw.id,boss:false});nextLayer()}
 function skipReward(){
   if(S.bossReward){S.bossReward=false;S.reward=null;
-    S.incentiveChoices=sample(INCENTIVES,3).map(function(x){return x.id});S.stage101=0;S.screen="stage101";save();render();return}
+    S.incentiveChoices=sample(INCENTIVES,3).map(function(x){return x.id});startCore101();save();render();return}
   addShards(1);nextLayer()}
 function altarChoose(mode){S.altarMode=mode;
   if(S.altarMode==="heal"){S.run.hp=Math.min(S.run.maxhp,S.run.hp+Math.round(S.run.maxhp*0.35));S.altarMode=null;emit(EV.ALTAR_DONE,{mode:"heal"});nextLayer();return}

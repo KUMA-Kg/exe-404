@@ -184,7 +184,10 @@ window.addEventListener("pagehide",function(){stopAmbient();stopMusic()});
    Demon: DnB BPM 170 with star-like invincibility arp (adopted others unchanged). Death: quiet sparse loop BPM 72. */
 /* Layer BPMs (熊谷指示2026-12-17): normal 116.7, layers 8-9 minus 5,
    layer 10 / stage10.1 minus 5 more and one semitone lower in key. */
-var BGM_BPM={title:175*2/3,battle:175*2/3,deep:175*2/3-5,boss:175*2/3-10,demon:170,death:72};
+var BGM_BPM={title:175*2/3,battle:175*2/3,mid34:175*2/3,mid567:175*2/3-2.5,deep:175*2/3-5,boss:175*2/3-10,demon:170,death:72};
+/* 層と背景に連動（熊谷指示2026-12-18）: 1-2=battle(現行), 3-4=mid34(同BPM・似た曲調の新曲),
+   5-7=mid567(mid34とdeepの間。暗闇に金がきらめく), 8-9=deep(現行), 10=boss(現行), 10.1=無音。
+   全て波形合成・32小節ループ（末尾はmid34=決め, mid567=外し）。 */
 var BGM_SEMITONE=Math.pow(2,-1/12); /* boss key = deep key one semitone down */
 /* 熊谷指示2026-12-17: every BGM mode is a 32-bar loop (8 bars x 4 sections:
    intro -> main -> break/variation -> climax), not a 4-bar repeat.
@@ -192,7 +195,7 @@ var BGM_SEMITONE=Math.pow(2,-1/12); /* boss key = deep key one semitone down */
    dropping back to bar 1; "hazushi" = kick/bass drop out, swell/noise
    sucking back to bar 1. Battle/demon/title = kime, deep/boss/death = hazushi. */
 var BGM_BARS=32, BGM_STEPS=BGM_BARS*16; /* 512 sixteenth steps */
-var BGM_ENDING={title:"kime",battle:"kime",deep:"hazushi",boss:"hazushi",demon:"kime",death:"hazushi"};
+var BGM_ENDING={title:"kime",battle:"kime",mid34:"kime",mid567:"hazushi",deep:"hazushi",boss:"hazushi",demon:"kime",death:"hazushi"};
 /* chord roots per section (4 bars each, repeated twice per 8-bar section) */
 var BGM_ROOTS_SEC=[[110,87.31,130.81,98],[110,110,87.31,98],
                    [87.31,110,146.83,82.41],[110,87.31,98,82.41]]; /* Am F C G / Am Am F G / F Am Dm E / Am F G E */
@@ -200,13 +203,14 @@ var bgm={mode:null,bpm:0,step:0,next:0,timer:null,gain:null,echo:null,noiseBuf:n
 function bgmMode(){
   if(muted||typeof S==="undefined"||!S)return null;
   if(S.screen==="death")return "death";
-  if(S.screen==="stage101")return (S.stage101||0)>=1?"death":"boss"; /* 開始BPM約107、一撃後はBPM72 */
-  if(S.screen==="battle"){
-    if(typeof demonActive==="function"&&demonActive())return "demon"; /* 悪魔化170が各層で優先 */
+  if(S.screen==="stage101")return null; /* 10.1は無音（熊谷指示2026-12-18） */
+  if(S.screen==="battle"&&S.battle&&S.battle.kind==="core101")return null; /* コア戦も無音 */
+  if(S.screen==="battle"&&typeof demonActive==="function"&&demonActive())return "demon"; /* 悪魔化170が各層で優先 */
+  if(S.screen==="battle"||S.screen==="map"||S.screen==="reward"||S.screen==="altar"){
     var L=(S.run&&S.run.layer)||1;
-    return L>=10?"boss":(L>=8?"deep":"battle");
+    return L>=10?"boss":(L>=8?"deep":(L>=5?"mid567":(L>=3?"mid34":"battle")));
   }
-  return "title"; /* title / mother / map / reward / altar / epilogue */
+  return "title"; /* title / mother / epilogue */
 }
 function bgmBus(ac){
   /* cache hit check must use .context (AudioNode has no .ctx): with .ctx this
@@ -390,6 +394,79 @@ function bgmStep(ac,mode,step,t){
     if(pos===24)bNoise(ac,t,0.7,0.07,"bandpass",600); /* reverse-swell-ish noise */
     return;
   }
+  if(mode==="mid34"){
+    /* Layers 3-4: same BPM 116.7 and big-beat skeleton as layers 1-2, but a
+       new original riff/bassline (darker, wood-and-paper market at dusk).
+       32 bars, kime ending. All waveform synthesis, no existing songs. */
+    if(last){ /* kime: unison hits + kick fill + falling riff, silent last 16th */
+      if(s===0||s===6||s===10||s===14)bStab(ac,t,98,0.56);
+      if(s===12||s===13)bKick(ac,t,0.44);
+      if(s===14)bTone(ac,t,1046.5,0.5,0.042,"sawtooth",true,523.25);
+      if(s<14)bNoise(ac,t,0.028,s%2?0.035:0.065,"highpass",8000);
+      return;
+    }
+    var fill34=bgm.pending&&(pos>=28);
+    var brk34=(sec===2), intro34=(sec===0);
+    if(s===0||s===7||s===10||(s===14&&!brk34))bKick(ac,t,s===0?0.50:0.44);
+    if(fill34&&(pos===28||pos===30||pos===31))bKick(ac,t,0.40);
+    if((s===4||s===12)&&!(brk34&&s===12)){
+      bNoise(ac,t,0.16,0.32,"bandpass",1650);bNoise(ac,t,0.09,0.18,"highpass",4000);
+      bTone(ac,t,174.61,0.10,0.18,"triangle")}
+    if(!brk34)bNoise(ac,t,0.028,s%2?0.04:0.07,"highpass",8000);
+    else if(s%4===2)bNoise(ac,t,0.05,0.085,"highpass",7600);
+    if(sec===3&&s%2===1)bNoise(ac,t,0.04,0.055,"highpass",9000);
+    if(s===3||s===11)bNoise(ac,t,0.06,0.11,"highpass",6200); /* open hat, shifted vs 1-2 */
+    var bass34=brk34?{0:1,10:1.1892}:(sec===3?{0:1,3:1.1892,6:1,8:1,10:1.4983,14:1.1892}:{0:1,3:1.1892,6:1,8:1,11:1.4983,14:1.1892});
+    if(bass34[s])bBass(ac,t,root/2*bass34[s],brk34?0.55:0.25,0.32,true);
+    var riff34={0:392,3:440,6:523.25,8:440,11:659.25,14:587.33,
+                16:349.23,19:440,22:523.25,24:659.25,27:587.33,30:440};
+    var m34=[0.5,1,0.8909,1.1892][sec];
+    if(riff34[pos]&&!brk34&&(!intro34||pos%8===0))
+      bTone(ac,t,riff34[pos]*m34,0.18,intro34?0.045:0.066,"sawtooth",true,riff34[pos]*m34*0.94);
+    if(brk34&&s===0)bTone(ac,t,root*2*1.1892,1.4,0.032,"triangle",true);
+    if(bar===1&&s===0&&sec>=1)bTone(ac,t,523.25,0.8,0.04,"sawtooth",true,1046.5); /* siren rise, other bar */
+    if(bar===3&&s===12&&sec!==2)bNoise(ac,t,0.38,0.09,"bandpass",850);
+    if(s===0)bTone(ac,t,root*4*1.1892,0.9,0.014,"triangle",false);
+    return;
+  }
+  if(mode==="mid567"){
+    /* Layers 5-7: between mid34 and deep. BPM 114.2, sparse kick/snare and
+       dark drone/pad (deep side) with gold-sparkle high sine arpeggio over
+       the darkness (classroom/kitchen, ritual, gold glinting in the dark).
+       32 bars, hazushi ending. All waveform synthesis. */
+    var barDur5=60/BGM_BPM[mode]*4;
+    if(last){ /* hazushi: drums/bass drop out, swell + last gold sparkle */
+      if(s===0){bTone(ac,t,root*2,2.2,0.024,"triangle",true);bSwell(ac,t,barDur5*0.94,0.09,640)}
+      if(s===8)bTone(ac,t,2637,0.9,0.030,"sine",true,2093);
+      if(s===12)bTone(ac,t,3136,0.5,0.018,"sine",true);
+      return;
+    }
+    var fill5=bgm.pending&&(pos>=28);
+    var thin5=(sec===2)||preLast;
+    if(s===0||(s===10&&!thin5)||(sec===3&&s===7))bKick(ac,t,s===0?0.50:0.43);
+    if(fill5&&(pos===28||pos===30||pos===31))bKick(ac,t,0.40);
+    if(s===8&&!thin5){bNoise(ac,t,0.26,0.24,"bandpass",1500);bNoise(ac,t,0.08,0.12,"highpass",4200);
+      bTone(ac,t,185,0.12,0.15,"triangle")}
+    if(!thin5&&s%4===2)bNoise(ac,t,0.04,0.06,"highpass",8200); /* sparse gold-dust hats */
+    if(sec===3&&s%2===1)bNoise(ac,t,0.03,0.04,"highpass",9500);
+    if(s===0){ /* dark drone + minor pad */
+      bBass(ac,t,root/2,2.0,thin5?0.22:0.29,true);
+      bTone(ac,t,root*2,1.9,0.028,"triangle",true);
+      if(sec>=1)bTone(ac,t,root*2*1.1892,1.9,0.022,"triangle",true);
+      if(sec>=2)bTone(ac,t,root*2*1.4983,1.9,0.018,"triangle",true);
+    }
+    if((s===6||s===14)&&!thin5)bBass(ac,t,root/2*(s===14?1.1892:1),0.45,0.21,true);
+    /* gold sparkle: deterministic high pentatonic glints, denser by section */
+    var gold={2:1568,5:2093,9:1760,13:2637,18:2093,21:1568,25:3136,29:1760};
+    var goldMul=[1,1,0.8909,1.1892][sec];
+    if(gold[pos]&&(sec>=1||pos===9||pos===25)&&!(thin5&&pos%2===1)){
+      bTone(ac,t,gold[pos]*goldMul,0.55,sec===3?0.040:0.032,"sine",true);
+      bTone(ac,t,gold[pos]*goldMul*2,0.35,0.012,"sine",true); /* glint octave */
+    }
+    if(sec===3&&(pos===7||pos===23))bTone(ac,t,3520,0.5,0.018,"sine",true);
+    if(pos===24&&sec>=1)bNoise(ac,t,0.6,0.05,"bandpass",700);
+    return;
+  }
   /* big-beat BPM116.7 (=175*2/3), 32 bars, kime ending. Kick accents on
      steps 0 and 10 shared with demon DnB; 32 steps here = 48 steps at 175. */
   var battle=(mode==="battle");
@@ -447,12 +524,14 @@ function bgmTick(){
 function stopMusic(){
   if(bgm.timer){clearInterval(bgm.timer);bgm.timer=null}
   bgm.mode=null;bgm.bpm=0;bgm.pending=null;
+  /* 先行スケジュール済み（最大0.14秒）の音とエコーも切る。10.1無音のため */
+  if(bgm.gain&&AC)bgm.gain.gain.setTargetAtTime(0,AC.currentTime,0.02);
 }
 function updateMusic(){
   var mode=bgmMode();
   if(!mode||!AC||AC.state!=="running"){if(!mode)stopMusic();return}
   if(mode!==bgm.mode){
-    var bigbeat=function(m){return m==="title"||m==="battle"||m==="deep"||m==="boss"};
+    var bigbeat=function(m){return m==="title"||m==="battle"||m==="mid34"||m==="mid567"||m==="deep"||m==="boss"};
     if((bigbeat(bgm.mode)&&mode==="demon")||(bgm.mode==="demon"&&bigbeat(mode))){
       /* queue the switch at the next phrase head; kick fill bridges it */
       if(bgm.pending!==mode){bgm.pending=mode;bgm.pendingFrom=bgm.step}
@@ -465,6 +544,7 @@ function updateMusic(){
       if(bgm.echo)bgm.echo.delayTime.setTargetAtTime(60/bgm.bpm*0.75,AC.currentTime,0.1);
     }
   }else bgm.pending=null;
+  if(bgm.gain)bgm.gain.gain.setTargetAtTime(0.5,AC.currentTime,0.05);
   if(!bgm.timer)bgm.timer=setInterval(bgmTick,27);
   bgmTick();
 }

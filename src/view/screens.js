@@ -85,7 +85,7 @@ function dmChip(k,txt){return '<span class="dm-chip k-'+k+'" title="'+DM_LABEL[k
 function dmgBreakdown(inst){
   var c=CARDS[inst.id],f=c.fx,b=S.battle,parts=[];
   function add(k,v){if(v)parts.push({k:k,v:v})}
-  add("plus",inst.up?3:0);
+  add("plus",inst.up?(f.upDmg!=null?f.upDmg:3):0);
   add("demon",demonBonus());
   if(b)add("str",b.str||0);
   if(f.shardDmg)add("chip",Math.min(10,S.run.shards));
@@ -119,7 +119,7 @@ function dmgBadgeHTML(inst){
   var hits=f.hits||1,rangeK=f.all?"all":"target";
   if(!(S.battle&&S.screen==="battle")){
     return '<div class="dmg-badge'+(f.all?" all":"")+'" aria-label="基本ダメージ">'
-      +'<span class="dm-row">'+dmChip(rangeK,"")+dmChip("katana",(f.dmg+(inst.up?3:0))+(hits>1?"×"+hits:""))+"</span></div>";
+      +'<span class="dm-row">'+dmChip(rangeK,"")+dmChip("katana",(f.dmg+(inst.up?(f.upDmg!=null?f.upDmg:3):0))+(hits>1?"×"+hits:""))+"</span></div>";
   }
   var d=cardDmg(inst),b=S.battle,vals;
   if(f.all){vals=b.enemies.filter(function(e){return e.hp>0}).map(function(e){return e.vuln>0?Math.floor(d*1.5):d})}
@@ -686,7 +686,7 @@ function renderBattle(){
   +'<div class="hero-port" data-act="hero-tip" role="button" aria-label="主人公の状態を見る">'+(demonActive()?'<i class="glow glow-demon'+(demonImpact?" burst":"")+'" aria-hidden="true"></i>':(desireT>0?'<i class="glow glow-demon faint" style="opacity:'+(desireT*0.5).toFixed(2)+'" aria-hidden="true"></i>':""))+'<div class="breath"><img src="'+form.img+'" alt="'+form.alt+'" draggable="false"><div class="head-anchor"><div class="head-top">'+(demonActive()
     ?'<span class="hero-intent demon-pill">'+dmIcon("demon")+'悪魔化 残り'+r.demonTurns+'T・毎T−'+DEMON_TICK+'</span>'
     :'<span class="hero-intent'+(r.desire>=15?" hot":"")+'"'+pillStyle+'>'+dmIcon("yoku")+'欲望 '+r.desire+"/"+DEMON_THRESHOLD+'</span>')
-  +statRowHTML(heroStatList(b,r).filter(function(x){return !x.info}))+'</div></div>'+eyesHTML+(function(){var hid=headIdForLayer(r.layer);return hid?'<span class="head-trophy" aria-hidden="true"><i class="head-cord"></i><img class="head-img" data-head="'+hid+'" src="'+headArtOf(hid)+'" alt="" draggable="false"></span>':""})()+'</div>'
+  +statRowHTML(heroStatList(b,r).filter(function(x){return !x.info}))+'</div></div>'+eyesHTML+'</div>'+(function(){var hid=headIdForLayer(r.layer);return hid?'<span class="head-trophy" aria-hidden="true"><i class="head-cord"></i><img class="head-img" data-head="'+hid+'" src="'+headArtOf(hid)+'" alt="" draggable="false"></span>':""})()
   +(!demonActive()&&desireT>0?'<span class="screen-glow" style="opacity:'+(desireT*0.8).toFixed(2)+'" aria-hidden="true"></span>':"")+clawHTML+shieldGainHTML+healHTML+'</div>'
   +'<div class="nm">'+form.nm+'</div>'+(function(){var f=corpseFx();
     return f?'<div class="sp2" title="'+esc(r.corpse.name)+'の肉：'+esc(f.desc)+'"><span class="cfx">'+f.nm+'</span>'+esc(f.short)+'</div>'
@@ -809,8 +809,8 @@ function renderEpilogue(){
 }
 
 function renderStage101(){
-  /* 10.1は背景画像ではなくコアキャラとの戦闘（10までと同じ構図: 左ロボ右向き・右コア左向き）。
-     負けイベントとして扱い、死んだ後は最後に今の文言をセリフで出す（2026-12-18 熊谷指示） */
+  /* 10.1コア戦は通常の戦闘画面（HP999・攻撃999の死にイベント）。
+     ここは倒れた後の画面で、既存文言をセリフで出す（2026-12-18 熊谷指示） */
   var phase=S.stage101||0;
   var arena='<div class="battle-bg" style="background-image:url('+BOARD_ART.layer10+')"></div>'
   +'<div class="stage101-arena" role="img" aria-label="招かれた鱗の前で、EXE-404が青い目玉のハート型コアと向き合う">'
@@ -849,7 +849,7 @@ function overlayHTML(){
     +'・敵の予告と戦闘状況バー（敵の攻撃−防御＝被害予測）を見て、守るか殴るか選べ。自分に減る分はHPバーの下の細いバー（青＝防御で止まる分、赤斜線＝減る分）に出る。敵に与えるダメージは、攻撃札の帯にアイコン＋数字で出る（敵の防御で減る前の値）。1行目が単/全と合計、2行目が上がっている由来、3行目が手順完了などの追加分。赤いアイコンは悪魔化と執行（執）だけで、それ以外は由来ごとに色が違う。アイコンの意味は下の凡例のとおり。命中したときは敵の上に赤い数字でも出る。主人公や敵をタップすると、状態（弱体・亀裂・毒・強化・荊・悪魔化）の説明が出る。単体札は「▼狙い」の敵だけに当たり、狙いが倒れたらカーソルは右の敵へ自動で移る（右にいなければ左端へ戻る。全体札は生きている敵全員）。敵の行動はすべて数値付きで予告され、「威圧」の次は重い攻撃が来る。盗まれたチップは、その敵を倒すと取り戻せる。「欲を焚き付ける呪い」は防御で止めれば欲望は上がらない。<br>'
     +'・初期デッキは10枚：攻撃・起動5枚、照準・防御4枚、執行1枚。<br>'
     +'・赤い「もっと」は行動+1・1枚引く。1ターン2回までで、代償はターンごとにリセットされる（1回目 欲望+5、2回目 欲望+9・HP-6）。欲望が20に達すると悪魔化：2〜4ターンの執行確変モード（攻撃+4、攻撃のたび手順完了効果が確定発動、手順は執行に固定）だが、ターン終了ごとに12ダメージ。悪魔化は戦闘が終われば解除され、残りターンの代償は払わない（欲望は10まで静まる）。得と代償は、主人公を触れている間の説明文に出る。欲望15ごとに呪いも混ざる。ターン終了で欲望-1、行動を残して終えるとさらに下がり、勝つと欲望-6。欲望10〜14で目が赤く光り小さな角が生え、15〜19で角が伸び牙をむき出しにし、20で大きな角と牙の悪魔化になる（主人公の周りに赤いオーラ）。アンコモンの「回線切断」（コスト4・防御8）は悪魔化をその場で解除し、欲望を0にできる。<br>'
-    +'・記憶片チップは使い切り（防御6・次の攻撃+2・1枚引く、1ターン1個）。初期3個、ストック上限10個。ステージクリアで+1個、補給・報酬スキップ・チップ付与の札でも増えるが上限を超えた分は増えない。<br>・<b>コンボ</b>：手順に沿った段で使うと強くなる札、欲望10以上や悪魔化中で強くなる札、呪いを焼くほど強い札、廃棄やチップ所持数で強くなる札がある。同じターンに手順を2回完了させると「連鎖」で完了効果+6・行動+1（1ターン1回）。「手順接続」は手順を飛び越えて進め、「防御手順」のチップ起動はチップ使用で手順を1段進める。手順完了時は防御+3と1枚ドローも付く。戦闘に勝つと自己修復（通常+4・強敵+7）とチップ+1。<br>'
+    +'・記憶片チップは使い切り（防御6・次の攻撃+2・1枚引く、1ターン1個）。初期0個、ストック上限10個。ステージクリアで+1個、補給・報酬スキップ・チップ付与の札でも増えるが上限を超えた分は増えない。<br>・<b>コンボ</b>：手順に沿った段で使うと強くなる札、欲望10以上や悪魔化中で強くなる札、呪いを焼くほど強い札、廃棄やチップ所持数で強くなる札がある。同じターンに手順を2回完了させると「連鎖」で完了効果+6・行動+1（1ターン1回）。「手順接続」は手順を飛び越えて進め、「防御手順」のチップ起動はチップ使用で手順を1段進める。手順完了時は防御+3と1枚ドローも付く。戦闘に勝つと自己修復（通常+4・強敵+7）とチップ+1。<br>'
     +'・マップは縦坑だ。上へ進むほど深くなり（第1層−120m〜第10層−1200m）、各層で3つの降下路（戦闘／強敵／祭壇／補給など、相手の群れもそれぞれ違う）から1つ選ぶ。休憩（祭壇・補給）は滅多に出ない。出ても、休んだ次の層は強敵だらけだ（第9層で休むと、ボスが昂ぶる：'+bossRageText()+'）。第10層も3択（正面＝先手で'+bossFrontText()+'／回復＝HP'+Math.round(BOSS_HEAL_PCT*100)+'%回復だがボスが昂ぶる／補給＝チップ+2だがボスが防御'+BOSS_CHIP_ARMOR+'で開始）。<br>'
     +'・手札を捨てて引き直す札や、手札の札を廃棄してその戦闘中のデッキを薄くする札もある。呪いを焼くのも、立派な構築だ。回復は緑の光と音、廃棄・焼却は札が燃える演出と音、手札を捨てる札は捨札へ飛ぶ演出で分かる。<br>・勝つたび、全82種（報酬札79種＝コモン30・アンコモン33・レア16、ほかに呪い3種。「チップ複製」「手順接続」も含む）から3枚提示され、1枚選んでデッキを組む。コモンは安定、アンコモンは条件付きで強い、レアはデッキの軸になる。レアリティは札に書かず、枠と地の色で示す（コモン＝白、アンコモン＝青、レア＝金、呪い＝紫）。出現率は下の表のとおりで、レアが出ない枠ごとにレア率が+2%（最大+12%）上がり、レアが出ると補正は0に戻る。ボス報酬はレア3枚から1枚を次の個体へ継承できる。起動・照準・執行、防御、回復、廃棄、引き直し、欲望、呪い返しなど役割の違う札が混ざる。祭壇では削除・強化・回復。スキップも選択だ。<br>'
     +'</p>'+dmLegendHTML()+'<table class="rate-table"><tr><th>報酬</th><th>コモン</th><th>アンコモン</th><th>レア</th></tr>'
