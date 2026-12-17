@@ -126,12 +126,16 @@ var HERO_ART={
   demon:"assets/boards-v2/hero-demon.webp?v=trim-20261217"
 };
 /* 層の背景 */
+/* 2026-12-18 熊谷指示で全背景を作り直し: 区切り12/34/567/89/10、全て960x640 WebP、
+   地面ラインは画像高さの80%に統一（キャラ接地位置に合わせる）。1・2/3・4/5・6・7は左右反転済み */
 var BOARD_ART={
-  layer1:"assets/boards/layer01-04.webp",
-  layer5:"assets/boards/layer05-06.webp",
-  layer7:"assets/boards/layer07-09.webp",
+  layer12:"assets/boards/layer01-02.webp",
+  layer34:"assets/boards/layer03-04.webp",
+  layer567:"assets/boards/layer05-07.webp",
+  layer89:"assets/boards/layer08-09.webp",
   layer10:"assets/boards/layer10.webp"
 };
+var CORE101_ART="assets/enemies/core101.webp"; /* 10.1: 青い目玉のハート型コア（左向きキャラ） */
 /* タイトル・継承の間などの一枚絵（CSSの背景 bg-pixel*.png は src/view/motion.css から直接参照） */
 var UI_ART={
   heroTitle:"assets/ui/hero-title.webp",
@@ -145,4 +149,4 @@ function cardArt(id){return CARD_ART[id]||ASSET_PLACEHOLDER}
 /* 敵（定義でも戦闘中の個体でもよい）の絵。召喚の子は art に親のIDを持つ。
    古い保存データ（分割前）は個体に img を直接持っているので、それを使う */
 function enemyArtOf(e){return ENEMY_ART[e.art||e.id]||e.img||ASSET_PLACEHOLDER}
-function boardFor(L){return L>=10?BOARD_ART.layer10:L>=7?BOARD_ART.layer7:L>=5?BOARD_ART.layer5:BOARD_ART.layer1}
+function boardFor(L){return L>=10?BOARD_ART.layer10:L>=8?BOARD_ART.layer89:L>=5?BOARD_ART.layer567:L>=3?BOARD_ART.layer34:BOARD_ART.layer12}

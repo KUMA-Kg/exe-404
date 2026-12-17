@@ -309,7 +309,7 @@ function renderMap(){
     kindSeen[kind]=(kindSeen[kind]||0)+1;
     var dup=(kindSeen[kind]>1)?"・別群れ":"";
     var img,sub="";
-    if(kind==="altar")img=BOARD_ART.layer5;
+    if(kind==="altar")img=BOARD_ART.layer567;
     else if(kind==="supply")img=UI_ART.heroTitle;
     else{
       var def=ENEMY_BY_ID[choice.main]||ENEMY_BY_ID.core;
@@ -820,22 +820,27 @@ function renderEpilogue(){
 }
 
 function renderStage101(){
+  /* 10.1は背景画像ではなくコアキャラとの戦闘（10までと同じ構図: 左ロボ右向き・右コア左向き）。
+     負けイベントとして扱い、死んだ後は最後に今の文言をセリフで出す（2026-12-18 熊谷指示） */
   var phase=S.stage101||0;
+  var arena='<div class="battle-bg" style="background-image:url('+BOARD_ART.layer10+')"></div>'+crackHTML(10)
+  +'<div class="stage101-arena" role="img" aria-label="招かれた鱗の前で、EXE-404が青い目玉のハート型コアと向き合う">'
+  +'<img class="stage101-hero" src="'+HERO_ART.normal+'" alt="" draggable="false">'
+  +'<img class="stage101-core" src="'+CORE101_ART+'" alt="" draggable="false"></div>';
   if(phase===0){
-    return '<div class="screen stage101-screen">'+crackHTML(10)
+    return '<div class="screen stage101-screen">'+arena
     +'<div class="kicker">STAGE 10.1 ／ コア</div>'
-    +'<div class="core-flame" role="img" aria-label="大きい青い炎のコア"><i></i></div>'
     +'<h2 class="stage101-name">コア</h2>'
     +'<div class="core-hp"><span>体力</span><b>999</b><div class="core-bar"><i style="width:100%"></i></div></div>'
     +'<p class="tagline">ボスが持っていたコアが、青い炎のまま残っている。<br>砕けば終わる。はずだった。</p>'
     +'<div class="choices"><button class="btn red" data-act="stage101-next">コアを砕く</button></div></div>';
   }
-  return '<div class="screen stage101-screen struck">'+crackHTML(10)
+  return '<div class="screen stage101-screen struck">'+arena
   +'<div class="kicker">STAGE 10.1 ／ 一撃</div>'
-  +'<div class="core-flame big" role="img" aria-label="画面いっぱいに広がる青い炎"><i></i></div>'
   +'<h2 class="stage101-name">コア</h2>'
   +'<div class="core-hp"><span>体力</span><b>999</b><div class="core-bar"><i style="width:100%"></i></div></div>'
   +'<p class="tagline">一撃で、焼かれた。刀も、肉も、信号も届かない。<br>クリアと継承は確定している。だが、また闘いは終わらない。</p>'
+  +'<p class="stage101-line">「また闘いは終わらない。」</p>'
   +'<div class="choices"><button class="btn" data-act="stage101-next">次のゲームへ</button></div></div>';
 }
 function overlayHTML(){
@@ -970,7 +975,7 @@ function render(){
   /* v6正本：画面ごとの背景（CSSが body[data-scr] と --scr-bg で使う）。タイトル・クリアは title-bg、死亡は青い炎の層、継承は祭壇、休憩は穴の市場 */
   var bgLayer=Math.max(1,Math.min(10,(S.run&&S.run.layer)||1));
   if(document.body&&document.body.setAttribute)document.body.setAttribute("data-scr",S.screen);
-  document.documentElement.style.setProperty("--scr-bg","url("+absURL(S.screen==="death"?BOARD_ART.layer7:(S.screen==="mother"?BOARD_ART.layer10:(S.screen==="altar"?BOARD_ART.layer5:boardFor(bgLayer))))+")");
+  document.documentElement.style.setProperty("--scr-bg","url("+absURL(S.screen==="death"?BOARD_ART.layer89:(S.screen==="mother"?BOARD_ART.layer10:(S.screen==="altar"?BOARD_ART.layer567:boardFor(bgLayer))))+")");
   if(S.screen!=="battle"&&typeof FXQ!=="undefined")FXQ.flush();
   var html="";
   if(S.screen==="title")html=renderTitle();

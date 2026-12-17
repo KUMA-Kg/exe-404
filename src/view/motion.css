@@ -1027,7 +1027,7 @@ img{image-rendering:auto}
 .btn.ghost{background:#241b33;color:#f0e6d2;border-color:#000}
 .hud{background:#0c1710;color:#d8ffd0;border-bottom-color:#000}
 .hud b{color:#a6ff3e}.hud button{background:#241b33;color:#f0e6d2;border-color:#000;box-shadow:2px 2px 0 #000}
-.hero-bg{background:url(../../assets/boards/layer01-04.webp) center 38%/cover}
+.hero-bg{background:url(../../assets/boards/layer01-02.webp) center 38%/cover}
 .hero-bg.deep{background-image:url(../../assets/boards/layer10.webp)}
 .hero-bg::after{background:linear-gradient(180deg,rgba(7,5,12,.34),transparent 34%,rgba(18,10,20,.72) 72%,rgba(10,7,16,.97) 98%)}
 .title-hero{width:auto;height:min(30dvh,240px);filter:drop-shadow(0 0 18px rgba(166,255,62,.35)) drop-shadow(4px 6px 0 rgba(0,0,0,.6))}
@@ -1066,8 +1066,8 @@ h1.title .exe{color:#a6ff3e;text-shadow:3px 3px 0 #000}
 .stage-badge{border-color:#000}
 /* battle in the new tone */
 .battle-screen{background:#07050c}
-.battle-bg{background:url(../../assets/boards/layer01-04.webp) center 42%/cover}
-.battle-bg.deep{background-image:url(../../assets/boards/layer07-09.webp)}
+.battle-bg{background:url(../../assets/boards/layer01-02.webp) center 42%/cover}
+.battle-bg.deep{background-image:url(../../assets/boards/layer08-09.webp)}
 .battle-bg::after{background:linear-gradient(180deg,rgba(7,5,12,.62),rgba(10,7,16,.38) 38%,rgba(10,7,16,.66) 72%,rgba(7,5,12,.96) 98%)}
 .b-head{background:rgba(9,18,12,.97);color:#d8ffd0;border-bottom-color:#000}
 .b-head b{color:#a6ff3e}.b-head .piles{color:#c4b3d9}.b-head .piles b{color:#f0e6d2}
@@ -2410,3 +2410,21 @@ body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;col
 .death-card-rumor b{color:#7dffd6}
 .death-bug{margin:8px 16px 6px;padding:10px 12px;background:rgba(6,14,30,.92);color:#ff9a8a;border:3px solid #b02a40;box-shadow:3px 3px 0 #000;font-family:"DotGothic16",monospace;font-size:13px;line-height:1.9;text-align:left;word-break:break-all}
 .death-screen .big-line.death-demon{background:#b02a40;color:#fff}
+
+/* ===== ステージ背景作り直し（2026-12-18 熊谷指示） =====
+   全背景960x640 WebP・地面ラインは画像高さ80%に統一。150%表示＋center 26%で
+   390x844時の地面ラインがキャラ足元（y=428）に一致する。左向き構図（敵左向き）に合わせ、
+   1・2/3・4/5・6・7は画像側で左右反転済み。 */
+.battle-bg{background-size:150% auto;background-repeat:no-repeat;background-position:center 26%;background-color:#1a1220}
+.battle-bg::after{background:linear-gradient(180deg,#1a1220 0,#1a1220 110px,rgba(26,18,32,0) 170px,rgba(26,18,32,0) 62%,rgba(10,7,16,.55) 100%)}
+/* 10.1: コアキャラとの戦闘構図（左ロボ右向き・右コア左向き、足元は同じ地面ライン） */
+.stage101-screen{position:relative;overflow:hidden;padding:14px 16px}
+.stage101-screen>.battle-bg{position:absolute;inset:0;z-index:0}
+.stage101-screen>.crack-overlay{z-index:1}
+.stage101-arena{position:relative;z-index:2;width:100%;height:50.4dvh;flex:none}
+.stage101-hero,.stage101-core{position:absolute;bottom:1.3dvh;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+.stage101-hero{left:0;height:30dvh;z-index:3;filter:drop-shadow(4px 6px 0 rgba(0,0,0,.6))}
+.stage101-core{right:0;height:38dvh;max-width:64%;z-index:2;filter:drop-shadow(0 0 26px rgba(63,169,255,.85))}
+.stage101-screen.struck .stage101-hero{transform:rotate(-68deg) translate(5dvh,4dvh);transform-origin:50% 92%;filter:grayscale(.85) brightness(.7) drop-shadow(4px 6px 0 rgba(0,0,0,.6))}
+.stage101-screen.struck .stage101-core{scale:1.12;filter:drop-shadow(0 0 44px rgba(63,169,255,1))}
+.stage101-line{position:relative;z-index:2;margin:10px 0 2px;font-family:"DotGothic16",monospace;font-size:21px;color:#dff4ff;text-shadow:3px 3px 0 #1e6bff;text-align:center}
