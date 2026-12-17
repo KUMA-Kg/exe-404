@@ -276,42 +276,6 @@ on(EV.FOE_PHASE_END,function(){heroFx=null;attackingIdx=-1;actingIdx=-1});
 /* 画像が読めないとき（ファイル未作成・名前違い）は仮画像に差し替える */
 document.addEventListener("error",function(ev){
   var t=ev.target;
-  if(t&&t.tagName==="IMG"&&t.classList&&t.classList.contains("head-img")){
-    /* 首画像が読めないときは「？」仮画像を出さず、首トロフィーごと隠す */
-    var wrap=t.closest?t.closest(".head-trophy"):null;
-    if(wrap)wrap.style.display="none";else t.style.display="none";
-    return;
-  }
   if(t&&t.tagName==="IMG"&&t.getAttribute("src")!==ASSET_PLACEHOLDER){t.setAttribute("src",ASSET_PLACEHOLDER)}
 },true);
 
-/* ---- 首トロフィー（表示専用・2026-12-17）：倒した敵IDを層ごとに覚え、次の層の戦闘で腰から吊って見せる。ゲーム状態は触らない ---- */
-var HEAD_ART_DIR="assets/heads/";
-var headByLayer={},headLastKill=null;
-function headArtOf(id){return HEAD_ART_DIR+id+".webp"}
-/* 記録がないとき：1つ前の層の代表敵＝ENEMIESの並びで tier===層-1 の先頭の敵（出現の主敵は tier が 層-1〜層+1 から選ばれるため、tier=層-1 が「その層に相当する敵」） */
-function headFallbackId(L){
-  var t=L-1;if(t<1||typeof ENEMIES==="undefined")return null;
-  for(var i=0;i<ENEMIES.length;i++)if(ENEMIES[i].tier===t)return ENEMIES[i].id;
-  return null;
-}
-/* 首画像が実在する敵IDだけを許す（召喚の子 id="summon" や旧セーブの未知IDで「？」にしない） */
-function headValidId(id){
-  if(!id||id==="core"||typeof ENEMIES==="undefined")return null;
-  for(var i=0;i<ENEMIES.length;i++)if(ENEMIES[i].id===id)return id;
-  return null;
-}
-function headIdForLayer(L){
-  if(!(L>1))return null;
-  return headValidId(headByLayer[L-1])||headFallbackId(L);
-}
-on(EV.NEW_GAME,function(){headByLayer={};headLastKill=null});
-on(EV.REVIVE,function(){headByLayer={};headLastKill=null});
-on(EV.BATTLE_START,function(){headLastKill=null});
-on(EV.ENEMY_HIT,function(p){if(p.enemy&&p.enemy.hp<=0){var hid=headValidId(p.enemy.art||p.enemy.id);if(hid)headLastKill=hid}});
-on(EV.BATTLE_END,function(p){
-  if(!p.won||!S.run||!S.battle)return;
-  var id=headValidId(headLastKill);
-  if(!id){var en=S.battle.enemies;for(var i=en.length-1;i>=0&&!id;i--)id=headValidId(en[i].art||en[i].id)}
-  if(id)headByLayer[S.run.layer]=id;
-});

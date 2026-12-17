@@ -1663,14 +1663,6 @@ body[data-scr=map] .foot-note,body[data-scr=map] .shaft-row,body[data-scr=reward
 .mini-log .ml-main,.mini-log .ml-main *{color:#fff!important}
 .mini-log .ml-main .line{color:#ffe98a!important}
 
-/* 首トロフィー刷新（2026-12-17）：腰吊り28pxを廃止し、刀の鍔付近から紐で吊るす。
-   首の大きさ44pxは戦闘画面で生きている敵の頭（表示幅90px列で頭部約35〜45px）と同スケール。
-   主人公絵（513x606、右向き、刀は下部を右へ）の鍔は hero-port の左72%・上70%付近（実画面スクリーンショットで刀の刃に合わせた）。 */
-.hero-side .hero-port .head-trophy{position:absolute;left:calc(72% - 20px);top:auto;bottom:-24px;width:40px;height:50px;padding:0;border:0;background:none;pointer-events:none;z-index:3;transform-origin:50% 0}
-.hero-port .head-trophy .head-cord{position:absolute;left:50%;top:0;width:0;height:11px;margin-left:-1px;border-left:2px solid #2b2140}
-.hero-port .head-trophy .head-cord::before{content:"";position:absolute;left:-5px;top:-3px;width:8px;height:8px;background:#2b2140;border-radius:50%;box-shadow:inset 0 0 0 2px #7a5a2e}
-.combat .hero-port .head-trophy img.head-img{position:absolute;left:0;top:10px;width:40px;height:40px;padding:0;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(43,33,64,.55))}
-@media(max-height:720px){.hero-side .hero-port .head-trophy{left:calc(72% - 17px);top:auto;bottom:-20px;width:34px;height:44px}.combat .hero-port .head-trophy img.head-img{width:34px;height:34px;top:9px}.hero-port .head-trophy .head-cord{height:14px}}
 
 /* ===== 戦闘画面修正 2026-12-17 ===== */
 /* 1. 枠をなくす：キャラは層背景の上に直接立つ。足元に四角いブロック影 */
@@ -2426,7 +2418,7 @@ body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;col
 .combat .foe.elite-foe.target .port img{filter:drop-shadow(0 0 14px rgba(255,233,138,.95)) drop-shadow(3px 5px 0 rgba(43,33,64,.35))!important}
 .node.body-only.elite{box-shadow:3px 3px 0 #e64550}
 
-/* ===== 背景全件修正＋首トロフィー静止（2026-12-18 熊谷指示） =====
+/* ===== 背景全件修正（2026-12-18 熊谷指示） =====
    実測（390x844ほか7画面サイズ、Mac Chrome）:
    - 戦闘グリッドは 4fr/6fr/54fr/36fr。舞台下端=64dvh、キャラ枠下端=64dvh-112px
      （名前32+間隔3+HP72+間隔3+舞台余白2）。主人公の足裏は枠下端-5.6px、
@@ -2440,8 +2432,6 @@ body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;col
      戦闘と同じ150%表示に統一し、画像下端=画面下端（足場帯が画面下に来る）。
    - 報酬/祭壇の帯（board-strip）は object-position 中央で足場が帯の外だったため、
      足場上面が帯の下端に来る位置へ（祭壇132px帯=62%、報酬72px帯=72%）。
-   - 首トロフィーは .breath（呼吸アニメーション）の中にあり上下に動いていた。
-     DOM側で .breath の外へ出し、ここでも animation/transform を止める。 */
 .battle-bg{background-size:150% auto;background-repeat:no-repeat;
   background-position:center calc(64dvh - 115px - min(80vw,352px));background-color:#1a1220}
 .battle-bg::after{background:linear-gradient(180deg,#1a1220 0,
@@ -2462,4 +2452,4 @@ body[data-scr=altar] .screen,body[data-scr=death] .screen{
   background-position:center top,center calc(100dvh - min(100vw,440px));background-repeat:no-repeat}
 .board-strip img{object-position:center 62%}
 .reward-screen .board-strip img{object-position:center 72%}
-.hero-side .hero-port .head-trophy{animation:none!important;transform:none!important}
+

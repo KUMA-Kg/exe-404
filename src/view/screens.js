@@ -686,7 +686,7 @@ function renderBattle(){
   +'<div class="hero-port" data-act="hero-tip" role="button" aria-label="主人公の状態を見る">'+(demonActive()?'<i class="glow glow-demon'+(demonImpact?" burst":"")+'" aria-hidden="true"></i>':(desireT>0?'<i class="glow glow-demon faint" style="opacity:'+(desireT*0.5).toFixed(2)+'" aria-hidden="true"></i>':""))+'<div class="breath"><img src="'+form.img+'" alt="'+form.alt+'" draggable="false"><div class="head-anchor"><div class="head-top">'+(demonActive()
     ?'<span class="hero-intent demon-pill">'+dmIcon("demon")+'悪魔化 残り'+r.demonTurns+'T・毎T−'+DEMON_TICK+'</span>'
     :'<span class="hero-intent'+(r.desire>=15?" hot":"")+'"'+pillStyle+'>'+dmIcon("yoku")+'欲望 '+r.desire+"/"+DEMON_THRESHOLD+'</span>')
-  +statRowHTML(heroStatList(b,r).filter(function(x){return !x.info}))+'</div></div>'+eyesHTML+'</div>'+(function(){var hid=headIdForLayer(r.layer);return hid?'<span class="head-trophy" aria-hidden="true"><i class="head-cord"></i><img class="head-img" data-head="'+hid+'" src="'+headArtOf(hid)+'" alt="" draggable="false"></span>':""})()
+  +statRowHTML(heroStatList(b,r).filter(function(x){return !x.info}))+'</div></div>'+eyesHTML+'</div>'
   +(!demonActive()&&desireT>0?'<span class="screen-glow" style="opacity:'+(desireT*0.8).toFixed(2)+'" aria-hidden="true"></span>':"")+clawHTML+shieldGainHTML+healHTML+'</div>'
   +'<div class="nm">'+form.nm+'</div>'+(function(){var f=corpseFx();
     return f?'<div class="sp2" title="'+esc(r.corpse.name)+'の肉：'+esc(f.desc)+'"><span class="cfx">'+f.nm+'</span>'+esc(f.short)+'</div>'
