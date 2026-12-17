@@ -1,6 +1,6 @@
 "use strict";
-/* src/game/enemies.js — 敵25種の定義、層ごとの強さ、遭遇の組み方、借りた肉の癖。（ゲーム担当） */
-var NO_CORPSE={goucho:1,influencer:1,queen:1,core:1};
+/* src/game/enemies.js — 敵26種の定義、層ごとの強さ、遭遇の組み方、借りた肉の癖。（ゲーム担当） */
+var NO_CORPSE={goucho:1,influencer:1,queen:1,core:1,scales:1};
 /* 借りた死体の癖：最後に借りた肉の種で、次の戦闘から小さな効果が付く（まず5種、opus-fix 2026-12-17）。
    伍長たち(goucho)は子どもの役職で白布＝借用しないため対象外。 */
 var CORPSE_FX={
@@ -38,6 +38,7 @@ var ENEMIES=[
 {id:"lemurbanker",tier:7,name:"黒白銀行員レムール",species:"クロシロエリマキキツネザル",role:"銀行員",ai:"チップ妨害・防御",line:"あなたの明日は、すでに当行がお預かりしています。",lines:{"appear":["あなたの明日は、すでに当行がお預かりしています。","月明かりの領収書は、当行で発行します。"],"attack":["影を担保に、消えた3分間を貸し付けます。","地下7階の金庫に、あなたの名前があります。"],"hurt":["残高が、影より減っていく。","黒い立方体の評価額が、算定できません。"],"death":["口座を閉じます。影だけ、お返しします。","13番目の月の金利は、誰も払えません。"]},hp:88,pattern:[{t:"steal"},{t:"block",v:14},{t:"atk",v:18}]},
 {id:"benigao",tier:8,name:"赤顔弁護士ベニガオ",species:"ベニガオザル",role:"弁護士",ai:"呪い・防御・多段",line:"天秤は公平です。錘の置き場所を決めるのは、わたしですが。",lines:{"appear":["天秤は公平です。錘の置き場所を決めるのは、わたしですが。","影の名簿は、証拠として採用されません。"],"attack":["消えた3分間は、わたしの弁論で埋めます。","鏡の向こうの会議の議事録を、提出します。"],"hurt":["異議あり。影が、先に歩いています。","黒い立方体の所有権を、争いましょう。"],"death":["判決を、受け入れます。影だけ、控訴します。","13番目の月の法廷で、会いましょう。"]},hp:98,pattern:[{t:"curse"},{t:"atk",v:16},{t:"block",v:16},{t:"atk",v:7,hits:3}]},
 {id:"graves3",tier:9,name:"グレイヴス三世",species:"オランウータン",role:"財閥三世",ai:"総合型（準ボス）",line:"贈り物だ。受け取った時点で、きみは私のものだ。",lines:{"appear":["贈り物だ。受け取った時点で、きみは私のものだ。","影の議会は、私の家の食卓で開かれる。"],"attack":["地下7階の金庫には、文明の残り全部が入っている。","名前を貸した者から、影を買い取る。"],"hurt":["銀の覆いの下で、何かが笑った。","月明かりの領収書に、私の名前がない。"],"death":["贈り物は、返品できない。影だけ、置いていく。","13番目の月は、私の家の紋章だ。"]},hp:114,pattern:[{t:"atk",v:16},{t:"curse"},{t:"atk",v:10,hits:2},{t:"heal",v:12},{t:"atk",v:19}]},
+{id:"scales",tier:10,name:"招かれた鱗",species:"レプティリアン悪魔",role:"ラスボス",ai:"呪い・欲を焚き付ける呪い・召喚・脱皮（総合ボス）",line:"よく育ったね、この穴も、きみも。",lines:{"appear":["よく育ったね、この穴も、きみも。","猿たちの念が裏返り、鱗になった。"],"attack":["影の名簿の、最後の名前を呼ぶ。","帰れない駅は、わたしの口の中にある。"],"hurt":["鱗が剥がれる。文明の残骸が、剥がれる。","脱いだ皮は、防御として残る。"],"death":["招かれた鱗は、招いた者の影に帰る。","戦いは終わらない。名前だけが、残る。"]},hp:130,pattern:[{t:"atk",v:14},{t:"blockbuff",v:18,buff:1,menace:1},{t:"curseatk",v:9},{t:"desireatk",v:7,hits:3,desire:2}]},
 {id:"core",tier:10,name:"悪魔のコア",species:"招かれた鱗",role:"闇堕ちの果て",ai:"呪い・欲を焚き付ける呪い・召喚（総合ボス）",line:"おまえが呼んだ。だから、おまえの声で話す。",lines:{"appear":["おまえが呼んだ。だから、おまえの声で話す。","13番目の月は、わたしの目だ。"],"attack":["影の名簿の、最後の名前を呼ぶ。","帰れない駅は、わたしの口の中にある。"],"hurt":["鱗が剥がれる。文明の残骸が、剥がれる。","黒い立方体は、わたしの心臓だった。"],"death":["招かれた鱗は、招いた者の影に帰る。","戦いは終わらない。名前だけが、残る。"]},hp:130,pattern:[{t:"atk",v:14},{t:"blockbuff",v:18,buff:1,menace:1},{t:"curseatk",v:9},{t:"desireatk",v:7,hits:3,desire:2}]}
 ];
 var ENEMY_BY_ID={};ENEMIES.forEach(function(e){ENEMY_BY_ID[e.id]=e});
@@ -54,7 +55,7 @@ function foeCountFor(L){
 }
 function makeEncounter(excludeMains){
   var L=S.run.layer;
-  if(L>=10)return{main:"core",companions:[]};
+  if(L>=10)return{main:"scales",companions:[]};
   if(!S.run.seen)S.run.seen=[];
   var seen=S.run.seen;
   function freshFirst(list){
@@ -62,11 +63,11 @@ function makeEncounter(excludeMains){
       return (seen.indexOf(a.id)>=0?1:0)-(seen.indexOf(b.id)>=0?1:0)});
   }
   var mains=freshFirst(ENEMIES.filter(function(e){
-    return e.tier>=L-1&&e.tier<=L+1&&e.id!=="core"&&(!excludeMains||excludeMains.indexOf(e.id)<0)}));
-  if(!mains.length)mains=freshFirst(ENEMIES.filter(function(e){return e.id!=="core"}));
+    return e.tier>=L-1&&e.tier<=L+1&&e.id!=="core"&&e.id!=="scales"&&(!excludeMains||excludeMains.indexOf(e.id)<0)}));
+  if(!mains.length)mains=freshFirst(ENEMIES.filter(function(e){return e.id!=="core"&&e.id!=="scales"}));
   var main=mains[0];
   var n=foeCountFor(L),companions=[];
-  var pool=freshFirst(ENEMIES.filter(function(e){return e.id!==main.id&&e.tier<=L+1&&e.id!=="core"}));
+  var pool=freshFirst(ENEMIES.filter(function(e){return e.id!==main.id&&e.tier<=L+1&&e.id!=="core"&&e.id!=="scales"}));
   for(var i=0;i<pool.length&&companions.length<n-1;i++)companions.push(pool[i].id);
   [main.id].concat(companions).forEach(function(id){if(seen.indexOf(id)<0)seen.push(id)});
   return{main:main.id,companions:companions};

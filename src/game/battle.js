@@ -83,10 +83,10 @@ function startBattle(kind){
   var scale=1+S.meta.clears*0.12;
   if(!S.run.encounter)genEncounter();
   var enc=S.run.encounter;
-  var mainDef=(kind==="boss")?ENEMY_BY_ID.core:ENEMY_BY_ID[enc.main];
+  var mainDef=(kind==="boss")?ENEMY_BY_ID.scales:ENEMY_BY_ID[enc.main];
   var compIds=(kind==="boss")?[]:enc.companions.slice();
   if(elite&&compIds.length===0&&L>=3){ /* 強敵は単独では来ない */
-    var extra=ENEMIES.filter(function(e){return e.id!==mainDef.id&&e.tier<=L&&e.id!=="core"});
+    var extra=ENEMIES.filter(function(e){return e.id!==mainDef.id&&e.tier<=L&&e.id!=="core"&&e.id!=="scales"});
     if(extra.length)compIds.push(pick(extra).id);
   }
   var count=1+compIds.length;
@@ -192,7 +192,7 @@ function damageEnemy(e,amount){
 /* ボスの第2形態。HPが減るどの経路（札・手順完了・毒・荊）でも同じ条件で入る（以前は damageEnemy だけだった） */
 var CORE_PHASE2_HP=45,CORE_PHASE2_BLOCK=20;
 function corePhase2(e){
-  if(e.id==="core"&&e.hp>0&&e.hp<=CORE_PHASE2_HP&&!e.phase2){e.phase2=true;e.pattern=[{t:"atk",v:16},{t:"summon"},{t:"block",v:8,menace:1},{t:"atk",v:24}];e.idx=0;e.block+=CORE_PHASE2_BLOCK;blog("悪魔のコアが割れた。第2形態。装甲+"+CORE_PHASE2_BLOCK+"、行動が変わる。");emit(EV.BOSS_PHASE2,{enemy:e})}
+  if((e.id==="core"||e.id==="scales")&&e.hp>0&&e.hp<=(e.id==="scales"?Math.floor(e.maxhp/2):CORE_PHASE2_HP)&&!e.phase2){e.phase2=true;e.pattern=[{t:"atk",v:16},{t:"summon"},{t:"block",v:8,menace:1},{t:"atk",v:24}];e.idx=0;e.block+=CORE_PHASE2_BLOCK;if(e.id==="scales"){e.weak=0;e.vuln=0;e.poison=0;blog("招かれた鱗が脱皮した。弱体が剥がれ、脱いだ皮が装甲+"+CORE_PHASE2_BLOCK+"。")}else blog("悪魔のコアが割れた。第2形態。装甲+"+CORE_PHASE2_BLOCK+"、行動が変わる。");emit(EV.BOSS_PHASE2,{enemy:e})}
 }
 function checkWin(){
   var b=S.battle;
@@ -518,7 +518,7 @@ async function endTurn(){
         var cblocked=Math.min(b.block,cv);b.block-=cblocked;cv-=cblocked;
         if(cv>0){S.run.hp-=cv;hurt=true}emit(EV.HERO_HIT,{from:S.run.hp+cv,dmg:cv,blocked:cv<=0,absorbed:cblocked,idx:eIdx,kind:"curse"});
         blog(e.name+"が呪いを唱えながら襲った。「"+CARDS[c2].name+"」"+(cv>0?"、"+cv+"ダメージ。":"、被害0。"));emit(EV.FOE_INTENT,{t:"curseatk",dmg:cv})}
-      else if(it.t==="summon"&&e.id==="core"){
+      else if(it.t==="summon"&&(e.id==="core"||e.id==="scales")){
         if(b.enemies.filter(function(x){return x.hp>0}).length<3){
           var coreChild=makeEnemy({id:"summon",name:"鱗の子",species:e.species,role:"鱗の子",art:e.art,hp:14,small:true,pattern:[{t:"atk",v:5},{t:"atk",v:6}]},false,1);
           assignSummonSlot(coreChild);b.enemies.push(coreChild);blog("鱗の子が現れた。");emit(EV.FOE_INTENT,{t:"summon"});
@@ -571,7 +571,7 @@ function isPlayable(inst){
    dmg は敵ごとに実際に減るHP、blocked は防御で止まった分。 */
 function previewAll(inst){
   var b=S.battle,c=CARDS[inst.id],fx=c.fx;
-  var sim=b.enemies.map(function(e){return{id:e.id,hp:e.hp,block:e.block,vuln:e.vuln,phase2:!!e.phase2}});
+  var sim=b.enemies.map(function(e){return{id:e.id,hp:e.hp,maxhp:e.maxhp,block:e.block,vuln:e.vuln,phase2:!!e.phase2}});
   var dmg=sim.map(function(){return 0});
   var blocked=sim.map(function(){return 0});
   var targeted=sim.map(function(){return false});
@@ -580,7 +580,7 @@ function previewAll(inst){
     var t=amount;if(s2.vuln>0)t=Math.floor(t*1.5);
     var bl=Math.min(s2.block,t);s2.block-=bl;t-=bl;blocked[i]+=bl;
     s2.hp-=t;dmg[i]+=t;
-    if(s2.id==="core"&&s2.hp>0&&s2.hp<=CORE_PHASE2_HP&&!s2.phase2){s2.phase2=true;s2.block+=CORE_PHASE2_BLOCK}
+    if((s2.id==="core"||s2.id==="scales")&&s2.hp>0&&s2.hp<=(s2.id==="scales"?Math.floor((s2.maxhp||130)/2):CORE_PHASE2_HP)&&!s2.phase2){s2.phase2=true;s2.block+=CORE_PHASE2_BLOCK}
     return t;
   }
   function effTarget(){

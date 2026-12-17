@@ -2410,7 +2410,7 @@ body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;col
 .stage101-arena{position:relative;z-index:2;width:100%;height:50.4dvh;flex:none}
 .stage101-hero,.stage101-core{position:absolute;bottom:1.3dvh;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
 .stage101-hero{left:0;height:30dvh;z-index:3;filter:drop-shadow(4px 6px 0 rgba(0,0,0,.6))}
-.stage101-core{right:0;height:38dvh;max-width:64%;z-index:2;filter:drop-shadow(0 0 26px rgba(63,169,255,.85))}
+.stage101-core{right:-12%;top:-30dvh;bottom:auto;height:82dvh;max-width:none;z-index:2;filter:drop-shadow(0 0 26px rgba(63,169,255,.85))} /* 10.1最大表示: 上側見切れ、目玉は画面内 */
 .stage101-screen.struck .stage101-hero{transform:rotate(-68deg) translate(5dvh,4dvh);transform-origin:50% 92%;filter:grayscale(.85) brightness(.7) drop-shadow(4px 6px 0 rgba(0,0,0,.6))}
 .stage101-screen.struck .stage101-core{scale:1.12;filter:drop-shadow(0 0 44px rgba(63,169,255,1))}
 .stage101-line{position:relative;z-index:2;margin:10px 0 2px;font-family:"DotGothic16",monospace;font-size:21px;color:#dff4ff;text-shadow:3px 3px 0 #1e6bff;text-align:center}

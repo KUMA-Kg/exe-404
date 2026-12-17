@@ -40,10 +40,10 @@ function genChoices(){
   var L=S.run.layer;
   if(L>=10){
     /* 最深部も3択：正面／回復して昂ぶらせる／補給して挑む */
-    S.run.choices=[{kind:"boss",main:"core",companions:[]},
-      {kind:"bossHeal",main:"core",companions:[]},
-      {kind:"bossChip",main:"core",companions:[]}];
-    S.run.encounter={main:"core",companions:[]};
+    S.run.choices=[{kind:"boss",main:"scales",companions:[]},
+      {kind:"bossHeal",main:"scales",companions:[]},
+      {kind:"bossChip",main:"scales",companions:[]}];
+    S.run.encounter={main:"scales",companions:[]};
     return;
   }
   var kinds;
@@ -82,8 +82,8 @@ function chooseNode(kind,idx){
   if(kind==="altar"){S.run.afterRest=true;S.altarMode=null;S.screen="altar";emit(EV.REST,{kind:"altar"});save();render();return}
   if(kind==="supply"){S.run.afterRest=true;addShards(1);S.run.hp=Math.min(S.run.maxhp,S.run.hp+8);emit(EV.REST,{kind:"supply"});nextLayer();return}
   if(kind==="boss"){S.run.bossPlan="front"}
-  if(kind==="bossHeal"){S.run.hp=Math.min(S.run.maxhp,S.run.hp+Math.round(S.run.maxhp*BOSS_HEAL_PCT));S.run.bossPlan="heal";S.run.encounter={main:"core",companions:[]};startBattle("boss");render();return}
-  if(kind==="bossChip"){addShards(2);S.run.bossPlan="chip";S.run.encounter={main:"core",companions:[]};startBattle("boss");render();return}
+  if(kind==="bossHeal"){S.run.hp=Math.min(S.run.maxhp,S.run.hp+Math.round(S.run.maxhp*BOSS_HEAL_PCT));S.run.bossPlan="heal";S.run.encounter={main:"scales",companions:[]};startBattle("boss");render();return}
+  if(kind==="bossChip"){addShards(2);S.run.bossPlan="chip";S.run.encounter={main:"scales",companions:[]};startBattle("boss");render();return}
   if(choice&&choice.main)S.run.encounter={main:choice.main,companions:choice.companions||[]};
   startBattle(kind);render();
 }

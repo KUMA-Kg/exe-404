@@ -90,7 +90,7 @@ var CARD_ART={
   gyakutoge:"assets/gpt-cards/kagami.webp",
   chipkaishu:"assets/gpt-cards/fukusei.webp"
 };
-/* 敵ID → 絵（25種）。召喚された子は親の絵を使う */
+/* 敵ID → 絵（26種）。召喚された子は親の絵を使う */
 var ENEMY_ART={
   goucho:"assets/enemies/goucho.webp",
   delivery:"assets/enemies/delivery.webp",
@@ -112,6 +112,7 @@ var ENEMY_ART={
   lawyer:"assets/enemies/lawyer.webp",
   graves:"assets/enemies/graves.webp",
   core:"assets/enemies/core.webp",
+  scales:"assets/enemies/scales.webp",
   mantoveteran:"assets/enemies/mantoveteran.webp",
   francois:"assets/enemies/francois.webp",
   lemurbanker:"assets/enemies/lemurbanker.webp",
