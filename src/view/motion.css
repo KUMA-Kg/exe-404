@@ -1666,13 +1666,11 @@ body[data-scr=map] .foot-note,body[data-scr=map] .shaft-row,body[data-scr=reward
 /* 首トロフィー刷新（2026-12-17）：腰吊り28pxを廃止し、刀の鍔付近から紐で吊るす。
    首の大きさ44pxは戦闘画面で生きている敵の頭（表示幅90px列で頭部約35〜45px）と同スケール。
    主人公絵（513x606、右向き、刀は下部を右へ）の鍔は hero-port の左72%・上70%付近（実画面スクリーンショットで刀の刃に合わせた）。 */
-.hero-side .hero-port .head-trophy{position:absolute;left:calc(72% - 20px);top:auto;bottom:-24px;width:40px;height:50px;padding:0;border:0;background:none;pointer-events:none;z-index:3;transform-origin:50% 0;animation:headSwing 2.6s ease-in-out infinite}
+.hero-side .hero-port .head-trophy{position:absolute;left:calc(72% - 20px);top:auto;bottom:-24px;width:40px;height:50px;padding:0;border:0;background:none;pointer-events:none;z-index:3;transform-origin:50% 0}
 .hero-port .head-trophy .head-cord{position:absolute;left:50%;top:0;width:0;height:11px;margin-left:-1px;border-left:2px solid #2b2140}
 .hero-port .head-trophy .head-cord::before{content:"";position:absolute;left:-5px;top:-3px;width:8px;height:8px;background:#2b2140;border-radius:50%;box-shadow:inset 0 0 0 2px #7a5a2e}
 .combat .hero-port .head-trophy img.head-img{position:absolute;left:0;top:10px;width:40px;height:40px;padding:0;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(2px 2px 0 rgba(43,33,64,.55))}
-@keyframes headSwing{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 @media(max-height:720px){.hero-side .hero-port .head-trophy{left:calc(72% - 17px);top:auto;bottom:-20px;width:34px;height:44px}.combat .hero-port .head-trophy img.head-img{width:34px;height:34px;top:9px}.hero-port .head-trophy .head-cord{height:14px}}
-@media (prefers-reduced-motion:reduce){.hero-port .head-trophy{animation:none}}
 
 /* ===== 戦闘画面修正 2026-12-17 ===== */
 /* 1. 枠をなくす：キャラは層背景の上に直接立つ。足元に四角いブロック影 */
@@ -2415,16 +2413,13 @@ body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;col
 .stage101-screen.struck .stage101-core{scale:1.12;filter:drop-shadow(0 0 44px rgba(63,169,255,1))}
 .stage101-line{position:relative;z-index:2;margin:10px 0 2px;font-family:"DotGothic16",monospace;font-size:21px;color:#dff4ff;text-shadow:3px 3px 0 #1e6bff;text-align:center}
 
-/* 2026-12-18 敵25体を48x65ピクセルに統一: 拡大時はドットをそのまま出す */
-.combat .foe .port img,.op-foe img,.codex-art img{image-rendering:pixelated}
+/* 2026-12-18 敵26体を336x456に高解像度化（主人公513x606に合わせる）: 縮小表示は主人公と同じ滑らかさ */
+.combat .hero-port> .breath>img,.combat .foe .port img,.op-foe img,.codex-art img,.node.body-only img.node-body,.stage101-hero,.stage101-core{image-rendering:auto}
 
 
-/* 2026-12-18 背景上寄せ・強敵オーラ削除（熊谷指示） */
-/* 1・2層と3・4層の背景だけ、従来 center 26% から上へ寄せる */
-.battle-screen[data-layer="1"] .battle-bg,
-.battle-screen[data-layer="2"] .battle-bg,
-.battle-screen[data-layer="3"] .battle-bg,
-.battle-screen[data-layer="4"] .battle-bg{background-position:center 12%}
+/* 2026-12-18 背景書き直し・強敵オーラ削除（熊谷指示） */
+/* 背景は真横断面（壁＋厚い足場）で全5枚とも足場上面が画像高さ80%。
+   全層 center 26% に統一し、足場上面をキャラ足元に合わせる（1〜4層の上寄せは廃止）。 */
 /* 強敵の青いオーラと青い縁取りは消し、目の青炎（.foe-eye-glow）だけ残す。ボスの青オーラは維持 */
 .combat .foe.elite-foe .port::before{display:none!important;animation:none!important}
 .combat .foe.elite-foe .port img{filter:drop-shadow(3px 5px 0 rgba(43,33,64,.35))!important}
