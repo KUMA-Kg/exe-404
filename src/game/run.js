@@ -17,7 +17,7 @@ var S=null;
 function freshMeta(){return{bodies:0,deaths:0,clears:0}}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{var raw=localStorage.getItem(SAVE_KEY);if(raw){S=JSON.parse(raw);return true}}catch(e){}return false}
-function newState(){return{screen:"title",meta:freshMeta(),run:null,battle:null,reward:null,incentiveChoices:null,altarMode:null,uid:1,lastLayer:0}}
+function newState(){return{screen:"title",meta:freshMeta(),run:null,battle:null,reward:null,incentiveChoices:null,altarMode:null,supplyDelete:null,uid:1,lastLayer:0}}
 function uid(){return S.uid++}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
@@ -25,7 +25,7 @@ function sample(a,n){return shuffle(a.slice()).slice(0,n)}
 /* 初期デッキ10枚：攻撃・起動5／照準・防御4／執行1 */
 function starterDeck(){return["issei","issei","issei","issei","issei","kaisen","kaisen","kaisen","kaisen","heirei"].map(function(id){return{id:id,up:false}})}
 function startRun(incentiveId){
-  var run={hp:66,maxhp:66,deck:starterDeck(),layer:1,desire:0,shards:0,cool:false,armor:false,weakfoe:false,choices:null,elite:false,kills:0,afterRest:false,demonTurns:0,seen:[],encounter:null,rareOffset:0,corpse:null};
+  var run={hp:66,maxhp:66,deck:starterDeck(),layer:1,desire:0,shards:0,cool:false,armor:false,weakfoe:false,choices:null,elite:false,kills:0,afterRest:false,afterSupply:false,demonTurns:0,seen:[],encounter:null,rareOffset:0,corpse:null};
   if(incentiveId==="hp"){run.maxhp+=8;run.hp+=8}
   if(incentiveId==="shard")run.shards=Math.min(SHARD_MAX,run.shards+2);
   if(incentiveId==="uncommon"){var uncommons=POOL.filter(function(id){return CARDS[id].rarity==="uncommon"});run.deck.push({id:pick(uncommons),up:false})}
@@ -44,11 +44,14 @@ function genChoices(){
     S.run.choices=[{kind:"boss",main:"scales",companions:[]},
       {kind:"bossHeal",main:"scales",companions:[]},
       {kind:"bossChip",main:"scales",companions:[]}];
-    S.run.encounter={main:"scales",companions:[]};
+    S.run.encounter={main:"scales",companions:[]};S.run.afterSupply=false;
     return;
   }
   var kinds;
-  if(S.run.afterRest){
+  if(S.run.afterSupply){
+    /* 補給の後は3択とも強敵で固定（2026-12-18 熊谷指示） */
+    kinds=["elite","elite","elite"];S.run.afterSupply=false;
+  }else if(S.run.afterRest){
     /* 休んだ次の層は逃げ場なし。ただし降下路は3つある（強敵・群れ・強敵） */
     kinds=["elite","battle","elite"];
   }else{
@@ -79,12 +82,12 @@ function nextLayer(){
 /* ============ 画面のボタンから呼ぶ操作（分割前はクリック処理の中にあった。処理の順番は同じ） ============ */
 function newGame(){S.incentiveChoices=sample(INCENTIVES,3).map(function(x){return x.id});S.screen="mother";emit(EV.NEW_GAME,{});save();render()}
 function startCore101(){S.run.layer=10;S.stage101=0;S.run.encounter={main:"core",companions:[]};startBattle("core101")}
-function continueRun(){if(S.screen==="stage101"&&!S.battle){render();return}if(S.screen==="epilogue"){render();return}S.screen=S.battle?"battle":(S.reward?"reward":"map");if(S.screen==="map"&&(!S.run.choices||S.run.choices.length!==3||typeof S.run.choices[0]==="string"))genChoices();emit(EV.RESUME,{});render()}
+function continueRun(){if(S.screen==="stage101"&&!S.battle){render();return}if(S.screen==="epilogue"){render();return}if(S.screen==="supply"||S.screen==="altar"){emit(EV.RESUME,{});render();return}S.screen=S.battle?"battle":(S.reward?"reward":"map");if(S.screen==="map"&&(!S.run.choices||S.run.choices.length!==3||typeof S.run.choices[0]==="string"))genChoices();emit(EV.RESUME,{});render()}
 function reviveBody(){S.screen="mother";emit(EV.REVIVE,{});save();render()}
 function chooseNode(kind,idx){
   var choice=(S.run.choices||[])[idx];
   if(kind==="altar"){S.run.afterRest=true;S.altarMode=null;S.screen="altar";emit(EV.REST,{kind:"altar"});save();render();return}
-  if(kind==="supply"){S.run.afterRest=true;addShards(1);S.run.hp=Math.min(S.run.maxhp,S.run.hp+8);emit(EV.REST,{kind:"supply"});nextLayer();return}
+  if(kind==="supply"){S.run.afterRest=true;S.run.afterSupply=true;addShards(1);S.run.hp=Math.min(S.run.maxhp,S.run.hp+8);S.supplyDelete=null;S.screen="supply";emit(EV.REST,{kind:"supply"});save();render();return}
   if(kind==="boss"){S.run.bossPlan="front"}
   if(kind==="bossHeal"){S.run.hp=Math.min(S.run.maxhp,S.run.hp+Math.round(S.run.maxhp*BOSS_HEAL_PCT));S.run.bossPlan="heal";S.run.encounter={main:"scales",companions:[]};startBattle("boss");render();return}
   if(kind==="bossChip"){addShards(2);S.run.bossPlan="chip";S.run.encounter={main:"scales",companions:[]};startBattle("boss");render();return}
@@ -107,3 +110,16 @@ function altarPick(i){var mode=S.altarMode;
   if(S.altarMode==="delete"){S.run.deck.splice(i,1);emit(EV.CARD_REMOVED,{})}
   if(S.altarMode==="upgrade")S.run.deck[i].up=true;
   S.altarMode=null;emit(EV.ALTAR_DONE,{mode:mode});nextLayer()}
+/* 補給：チップ3枚でデッキ1枚削除。何枚削除するか選べる（2026-12-18 熊谷指示） */
+var SUPPLY_DELETE_COST=3;
+function supplyDeleteMax(){if(!S.run)return 0;return Math.max(0,Math.min(Math.floor(S.run.shards/SUPPLY_DELETE_COST),S.run.deck.length-1))}
+function supplyChooseCount(n){
+  n=Math.max(0,Math.min(parseInt(n,10)||0,supplyDeleteMax()));
+  if(n<=0){S.supplyDelete=null;nextLayer();return}
+  S.supplyDelete=n;save();render()}
+function supplyPick(i){
+  if(!S.supplyDelete||S.supplyDelete<=0||S.run.shards<SUPPLY_DELETE_COST||i<0||i>=S.run.deck.length||S.run.deck.length<=1)return;
+  S.run.shards-=SUPPLY_DELETE_COST;S.run.deck.splice(i,1);S.supplyDelete--;emit(EV.CARD_REMOVED,{});
+  if(S.supplyDelete<=0||supplyDeleteMax()<=0){S.supplyDelete=null;nextLayer();return}
+  save();render()}
+function supplyFinish(){S.supplyDelete=null;nextLayer()}

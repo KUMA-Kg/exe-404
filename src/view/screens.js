@@ -284,7 +284,7 @@ var NODE_INFO={
   battle:{t:"戦闘",d:"勝てば札を1枚選べる。肉も借りられる。"},
   elite:{t:"強敵",d:"HP×"+ELITE_HP+"・攻撃+"+ELITE_ATK+"。欲望攻撃（攻撃＋欲望+"+ELITE_DESIRE_ATK+"）を持つ。取り巻き付き。勝てばレア率5%・回復+7・チップは50%で+1・最大HP+"+ELITE_MAXHP+"。"},
   altar:{t:"祭壇",d:"回復／札の削除／強化から1つ。次の層は強敵だらけ。"},
-  supply:{t:"補給",d:"チップ+1（上限10）、HP+8。次の層は強敵だらけ。"},
+  supply:{t:"補給",d:"チップ+1（上限10）、HP+8。チップ3枚でデッキ1枚削除（枚数を選べる）。次の層は3択とも強敵。"},
   boss:{t:"コアへ正面から",d:"先手を取る："+bossFrontText()+"。回復も補給もしない。"},
   bossHeal:{t:"回復して挑む",d:"HPを最大の"+Math.round(BOSS_HEAL_PCT*100)+"%回復。代償：ボスが昂ぶる（"+bossRageText()+"）。"},
   bossChip:{t:"補給して挑む",d:"チップ+2（上限10）。代償：待つ間に鱗が厚くなる（ボスが防御"+BOSS_CHIP_ARMOR+"で開始）。"}
@@ -323,8 +323,8 @@ function renderMap(){
         +'<img class="node-body" src="'+verArt(enemyArtOf(mainDef))+'" alt="">'
         +(bossTag?'<span class="node-tag">'+bossTag+'</span>':"")+'</button>';
     }
-    var short=kind==="supply"?"チップ+1・HP+8":kind==="altar"?"回復／削除／強化":"";
-    var nextNote=L>=9?"次はボス戦":"次は強敵";
+    var short=kind==="supply"?"チップ+1・HP+8・3枚で1枚削除":kind==="altar"?"回復／削除／強化":"";
+    var nextNote=L>=9?"次はボス戦":(kind==="supply"?"次は3択とも強敵":"次は強敵");
     return '<button class="node rest-node '+kind+'" data-act="node" data-kind="'+kind+'" data-idx="'+i+'" aria-label="'+esc(title)+'"><img class="node-bg" src="'+img+'" alt=""><span class="rest-caption"><b>'+title+'</b><span>'+short+'</span><span class="next-note">'+nextNote+'</span></span></button>';
   }).join("");
   var shaft="";
@@ -765,6 +765,27 @@ function renderAltar(){
   return '<div class="screen">'+hud()+'<div class="board-strip"><img src="'+boardFor(S.run.layer)+'" alt="第'+S.run.layer+'層の祭壇">'+'</div><div class="flames"></div>'
   +'<div class="section-h"><div class="kicker">ALTAR ／ 祭壇・深度−'+depthOf(S.run.layer)+'m</div><h2>祭壇</h2><p>銀の覆い皿は、開かない。欲を焚き付ける呪いを武器にする民の儀式だ。祈りがまだ温かい中で、1つだけ選べる。'+(S.run.layer===9?"次はボス戦。休んだ分、ボスが昂ぶる（"+bossRageText()+"）。":"次の層は強敵だらけだ。")+'</p></div>'+body+'</div>';
 }
+function renderSupply(){
+  var max=supplyDeleteMax(),left=S.supplyDelete||0,body="";
+  if(!left){
+    var btns="";
+    for(var n=0;n<=max;n++){
+      btns+='<button class="choice" data-act="supply-count" data-idx="'+n+'"><b>'+(n===0?"削除しない":n+"枚削除する")+'</b><span>'+(n===0?"チップを温存して次へ進む。":"チップ"+(n*SUPPLY_DELETE_COST)+"枚を払い、デッキから"+n+"枚取り除く。")+'</span></button>';
+    }
+    body='<div class="choices">'+btns+'</div>';
+  }else{
+    var rows=S.run.deck.map(function(d,i){
+      var c=CARDS[d.id];
+      return '<button class="deck-row" style="border-left:8px solid '+rarityColor(c.rarity)+'" data-act="supply-pick" data-idx="'+i+'"><span>'+esc(c.name)+(d.up?"＋":"")+' <small style="color:var(--dim)">'+c.type+(c.stage>=0?"・"+STAGE[c.stage]:"")+'</small></span><span>削除（チップ'+SUPPLY_DELETE_COST+'）</span></button>';
+    }).join("");
+    body='<div class="choices"><div class="overlay" style="position:static;background:none;padding:0"><div class="box" style="max-height:none">'+rows+'</div></div>'
+    +'<button class="btn ghost" data-act="supply-finish">ここで終える（残り'+left+'枚は削除しない）</button></div>';
+  }
+  return '<div class="screen">'+hud()+'<div class="board-strip"><img src="'+UI_ART.supplyPink+'" alt="補給"></div><div class="flames"></div>'
+  +'<div class="section-h"><div class="kicker">SUPPLY ／ 補給・深度−'+depthOf(S.run.layer)+'m</div><h2>補給</h2><p>チップ+1、HP+8。所持チップ'+S.run.shards+'/10、デッキ'+S.run.deck.length+'枚。'
+  +(left?"あと"+left+"枚、削除する札を選べ（1枚につきチップ"+SUPPLY_DELETE_COST+"枚）。":(max>0?"チップ"+SUPPLY_DELETE_COST+"枚でデッキ1枚削除できる。何枚削除するか選べ（最大"+max+"枚）。":"チップが"+SUPPLY_DELETE_COST+"枚未満のため、削除はできない。"))
+  +(S.run.layer===9?"次はボス戦。休んだ分、ボスが昂ぶる（"+bossRageText()+"）。":"次の層は3択とも強敵だ。")+'</p></div>'+body+'</div>';
+}
 function renderDeath(){
   var demonSelf=!!S.deathDemonSelf;
   var seed=rumorSeed();
@@ -849,8 +870,8 @@ function overlayHTML(){
     +'・敵の予告と戦闘状況バー（敵の攻撃−防御＝被害予測）を見て、守るか殴るか選べ。自分に減る分はHPバーの下の細いバー（青＝防御で止まる分、赤斜線＝減る分）に出る。敵に与えるダメージは、攻撃札の帯にアイコン＋数字で出る（敵の防御で減る前の値）。1行目が単/全と合計、2行目が上がっている由来、3行目が手順完了などの追加分。赤いアイコンは悪魔化と執行（執）だけで、それ以外は由来ごとに色が違う。アイコンの意味は下の凡例のとおり。命中したときは敵の上に赤い数字でも出る。主人公や敵をタップすると、状態（弱体・亀裂・毒・強化・荊・悪魔化）の説明が出る。単体札は「▼狙い」の敵だけに当たり、狙いが倒れたらカーソルは右の敵へ自動で移る（右にいなければ左端へ戻る。全体札は生きている敵全員）。敵の行動はすべて数値付きで予告され、「威圧」の次は重い攻撃が来る。盗まれたチップは、その敵を倒すと取り戻せる。「欲を焚き付ける呪い」は防御で止めれば欲望は上がらない。<br>'
     +'・初期デッキは10枚：攻撃・起動5枚、照準・防御4枚、執行1枚。<br>'
     +'・赤い「もっと」は行動+1・1枚引く。1ターン2回までで、代償はターンごとにリセットされる（1回目 欲望+5、2回目 欲望+9・HP-6）。欲望が20に達すると悪魔化：2〜4ターンの執行確変モード（攻撃+4、攻撃のたび手順完了効果が確定発動、手順は執行に固定）だが、ターン終了ごとに12ダメージ。悪魔化は戦闘が終われば解除され、残りターンの代償は払わない（欲望は10まで静まる）。得と代償は、主人公を触れている間の説明文に出る。欲望15ごとに呪いも混ざる。ターン終了で欲望-1、行動を残して終えるとさらに下がり、勝つと欲望-6。欲望10〜14で目が赤く光り小さな角が生え、15〜19で角が伸び牙をむき出しにし、20で大きな角と牙の悪魔化になる（主人公の周りに赤いオーラ）。アンコモンの「回線切断」（コスト4・防御8）は悪魔化をその場で解除し、欲望を0にできる。<br>'
-    +'・記憶片チップは使い切り（防御6・次の攻撃+2・1枚引く、1ターン1個）。初期0個、ストック上限10個。ステージクリア後は50%でチップを拾えて+1個、補給・報酬スキップ・チップ付与の札でも増えるが上限を超えた分は増えない。<br>・<b>コンボ</b>：手順に沿った段で使うと強くなる札、欲望10以上や悪魔化中で強くなる札、呪いを焼くほど強い札、廃棄やチップ所持数で強くなる札がある。同じターンに手順を2回完了させると「連鎖」で完了効果+6・行動+1（1ターン1回）。「手順接続」は手順を飛び越えて進め、「防御手順」のチップ起動はチップ使用で手順を1段進める。手順完了時は防御+3と1枚ドローも付く。戦闘に勝つと自己修復（通常+4・強敵+7）。チップは50%で拾える。<br>'
-    +'・マップは縦坑だ。上へ進むほど深くなり（第1層−120m〜第10層−1200m）、各層で3つの降下路（戦闘／強敵／祭壇／補給など、相手の群れもそれぞれ違う）から1つ選ぶ。休憩（祭壇・補給）は滅多に出ない。出ても、休んだ次の層は強敵だらけだ（第9層で休むと、ボスが昂ぶる：'+bossRageText()+'）。第10層も3択（正面＝先手で'+bossFrontText()+'／回復＝HP'+Math.round(BOSS_HEAL_PCT*100)+'%回復だがボスが昂ぶる／補給＝チップ+2だがボスが防御'+BOSS_CHIP_ARMOR+'で開始）。<br>'
+    +'・記憶片チップは使い切り（防御6・次の攻撃+2・1枚引く、1ターン1個）。初期0個、ストック上限10個。ステージクリア後は50%でチップを拾えて+1個、補給（チップ+1・HP+8。チップ3枚でデッキ1枚削除でき、何枚削除するか選べる）・報酬スキップ・チップ付与の札でも増えるが上限を超えた分は増えない。<br>・<b>コンボ</b>：手順に沿った段で使うと強くなる札、欲望10以上や悪魔化中で強くなる札、呪いを焼くほど強い札、廃棄やチップ所持数で強くなる札がある。同じターンに手順を2回完了させると「連鎖」で完了効果+6・行動+1（1ターン1回）。「手順接続」は手順を飛び越えて進め、「防御手順」のチップ起動はチップ使用で手順を1段進める。手順完了時は防御+3と1枚ドローも付く。戦闘に勝つと自己修復（通常+4・強敵+7）。チップは50%で拾える。<br>'
+    +'・マップは縦坑だ。上へ進むほど深くなり（第1層−120m〜第10層−1200m）、各層で3つの降下路（戦闘／強敵／祭壇／補給など、相手の群れもそれぞれ違う）から1つ選ぶ。休憩（祭壇・補給）は滅多に出ない。出ても、休んだ次の層は強敵だらけで、補給の後は3択とも強敵で固定だ（第9層で休むと、ボスが昂ぶる：'+bossRageText()+'）。第10層も3択（正面＝先手で'+bossFrontText()+'／回復＝HP'+Math.round(BOSS_HEAL_PCT*100)+'%回復だがボスが昂ぶる／補給＝チップ+2だがボスが防御'+BOSS_CHIP_ARMOR+'で開始）。<br>'
     +'・手札を捨てて引き直す札や、手札の札を廃棄してその戦闘中のデッキを薄くする札もある。呪いを焼くのも、立派な構築だ。回復は緑の光と音、廃棄・焼却は札が燃える演出と音、手札を捨てる札は捨札へ飛ぶ演出で分かる。<br>・勝つたび、全82種（報酬札79種＝コモン30・アンコモン33・レア16、ほかに呪い3種。「チップ複製」「手順接続」も含む）から3枚提示され、1枚選んでデッキを組む。コモンは安定、アンコモンは条件付きで強い、レアはデッキの軸になる。レアリティは札に書かず、枠と地の色で示す（コモン＝白、アンコモン＝青、レア＝金、呪い＝紫）。出現率は下の表のとおりで、プラス付きは1%。ボス報酬はレア3枚から1枚を次の個体へ継承できる。起動・照準・執行、防御、回復、廃棄、引き直し、欲望、呪い返しなど役割の違う札が混ざる。祭壇では削除・強化・回復。スキップも選択だ。<br>'
     +'</p>'+dmLegendHTML()+'<table class="rate-table"><tr><th>報酬</th><th>コモン</th><th>アンコモン</th><th>レア</th></tr>'
     +'<tr><td>通常戦</td><td>75%</td><td>20%</td><td>5%</td></tr>'
@@ -964,7 +985,7 @@ function render(){
   /* v6正本：画面ごとの背景（CSSが body[data-scr] と --scr-bg で使う）。タイトル・クリアは title-bg、死亡は青い炎の層、継承は祭壇、休憩は穴の市場 */
   var bgLayer=Math.max(1,Math.min(10,(S.run&&S.run.layer)||1));
   if(document.body&&document.body.setAttribute)document.body.setAttribute("data-scr",S.screen);
-  document.documentElement.style.setProperty("--scr-bg","url("+absURL(S.screen==="death"?UI_ART.deathBlueFlame:(S.screen==="mother"?BOARD_ART.layer10:(S.screen==="altar"?BOARD_ART.layer567:boardFor(bgLayer))))+")");
+  document.documentElement.style.setProperty("--scr-bg","url("+absURL(S.screen==="death"?UI_ART.deathBlueFlame:(S.screen==="mother"?BOARD_ART.layer10:(S.screen==="altar"?BOARD_ART.layer567:(S.screen==="supply"?UI_ART.supplyPink:boardFor(bgLayer)))))+")");
   if(S.screen!=="battle"&&typeof FXQ!=="undefined")FXQ.flush();
   var html="";
   if(S.screen==="title")html=renderTitle();
@@ -973,6 +994,7 @@ function render(){
   else if(S.screen==="battle")html=renderBattle();
   else if(S.screen==="reward")html=renderReward();
   else if(S.screen==="altar")html=renderAltar();
+  else if(S.screen==="supply")html=renderSupply();
   else if(S.screen==="death")html=renderDeath();
   else if(S.screen==="stage101")html=renderStage101();
   else if(S.screen==="epilogue")html=renderEpilogue();
@@ -1097,6 +1119,9 @@ document.addEventListener("click",function(ev){
   if(act==="altar"){altarChoose(el.getAttribute("data-mode"));return}
   if(act==="altar-back"){altarBack();return}
   if(act==="altar-pick"){altarPick(parseInt(el.getAttribute("data-idx"),10));return}
+  if(act==="supply-count"){supplyChooseCount(parseInt(el.getAttribute("data-idx"),10));return}
+  if(act==="supply-pick"){supplyPick(parseInt(el.getAttribute("data-idx"),10));return}
+  if(act==="supply-finish"){supplyFinish();return}
 });
 /* keyboard cursor: ←/→ move the hand selection, Esc deselects */
 document.addEventListener("keydown",function(ev){
