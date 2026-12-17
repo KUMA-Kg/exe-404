@@ -355,8 +355,27 @@ function renderMap(){
 }
 var INTENT_DM={"攻":"katana","欲":"yoku","呪":"noroi","盾":"shield","守":"shield","呼":"orb","昂":"str","盗":"chip","拍":"sho","網":"hand","簿":"weak","回":"heart"};
 function intentIconHTML(ico){return dmIcon(INTENT_DM[ico]||"katana")}
-function intentLabel(e){
+function intentLabel(e,head){
   var it=intentOf(e);
+  /* 頭上はアイコン＋数字だけ（2026-12-18熊谷指示：説明文章は全部消す）。文章版はタップ説明パネル用に下に残す */
+  if(head){
+    if(it.t==="atk")return{ico:"攻",txt:""+intentAtk(e)+(it.hits?"（"+intentPerHit(e)+"×"+it.hits+"）":""),calm:false};
+    if(it.t==="desireatk")return{ico:"欲",txt:""+intentAtk(e)+(it.hits?"（"+intentPerHit(e)+"×"+it.hits+"）":"")+"・+"+(it.desire||ELITE_DESIRE_ATK),calm:false};
+    if(it.t==="curse")return{ico:"呪",txt:"1",calm:false};
+    if(it.t==="blockbuff")return{ico:"盾",txt:it.v+"・+"+(it.buff||0),calm:true};
+    if(it.t==="curseatk")return{ico:"呪",txt:"1・"+intentAtk(e),calm:false};
+    if(it.t==="summon")return{ico:"呼",txt:"HP"+(it.hp||14)+"・"+(it.atk||5),calm:false};
+    if(it.t==="buff")return{ico:"昂",txt:"+"+it.v,calm:true};
+    if(it.t==="buffall")return{ico:"昂",txt:"+"+it.v,calm:true};
+    if(it.t==="block")return{ico:"盾",txt:""+it.v,calm:true};
+    if(it.t==="blockall")return{ico:"守",txt:""+it.v,calm:true};
+    if(it.t==="steal")return (S.run&&S.run.shards>0)?{ico:"盗",txt:"1",calm:false}:{ico:"盗",txt:"+4",calm:false};
+    if(it.t==="procback")return{ico:"拍",txt:"-1",calm:false};
+    if(it.t==="net")return{ico:"網",txt:"-1",calm:false};
+    if(it.t==="pweak")return{ico:"簿",txt:"-25%",calm:false};
+    if(it.t==="healall")return{ico:"回",txt:"+"+it.v,calm:true};
+    return{ico:"回",txt:"+"+it.v,calm:true};
+  }
   /* 3体時は列幅90pxに収まる短縮表記（数値は落とさない）。詳しい説明は遊び方とログに出る */
   var many=S.battle&&S.battle.enemies.filter(function(x){return x.hp>0}).length>=3;
   if(many){
@@ -516,7 +535,7 @@ function renderBattle(){
     if(slotHolder[slotOf[i]]!==i)return null; /* 枠を譲った（倒れて、枠を召喚に使われた）敵は描かない */
     var eHp=shownHp(e,i),eBlock=(hpHeld&&hold.eblock[i]!=null)?hold.eblock[i]:e.block;
     if(eHp<=0)return'<button class="foe foe-gone'+(e.small?" small":"")+'" data-key="foe'+i+'" tabindex="-1" disabled aria-hidden="true"></button>';
-    var it=intentLabel(e);
+    var it=intentLabel(e,true); /* 頭上は文章なし */
     var hit=(!hpHeld&&e._hit&&Date.now()-e._hitAt<850)?1:0;
     /* 赤い命中ダメージ数字：命中FX（約720ms〜）に隠れないよう0.5秒遅らせて出し、1.9秒で消す */
     var hitNum=(!hpHeld&&e._hit&&Date.now()-e._hitAt<1900)?'<span class="dmgnum" data-key="d'+e._hitAt+'">'+e._hit+'</span>':"";
@@ -665,7 +684,7 @@ function renderBattle(){
     +((heroNum&&Date.now()-heroNum.at<950)
       ?'<span class="hero-dmgnum'+(heroNum.blocked?" blocked-num":"")+'" data-key="hd'+heroNum.key+'" aria-hidden="true">'+heroNum.txt+'</span>'
       :"");
-  return '<div class="screen battle-screen no-sit'+(demonActive()?" demon":"")+(demonImpact?" demon-impacting":"")+(enemyPhase?" enemy-phase":"")+'" style="--board:url('+absURL(boardFor(r.layer))+')"><div class="battle-bg" style="background-image:url('+boardFor(r.layer)+')"></div>'+crackHTML(r.layer)+'<div class="flames"></div>'+(b.turn===1?'<div class="intrusion-banner">ローカルネットワークへ侵入 ― '+(r.layer<=2?"管理放送の画面が点灯し、画面から出る":r.layer>=7?"割れた画面を破って入る":"半壊した画面の隙間から入る")+'</div>':"")
+  return '<div class="screen battle-screen no-sit'+(demonActive()?" demon":"")+(demonImpact?" demon-impacting":"")+(enemyPhase?" enemy-phase":"")+'" style="--board:url('+absURL(boardFor(r.layer))+')"><div class="battle-bg" style="background-image:url('+boardFor(r.layer)+')"></div>'+crackHTML(r.layer)+'<div class="flames"></div>'
   +demonImpact
   /* A. mini header 4% */
   +'<div class="b-head"><span>第<b>'+r.layer+'</b>層</span><span>深度<b>−'+depthOf(r.layer)+'m</b></span><span><b>'+b.turn+'</b>ターン目</span><span class="sp"></span>'
@@ -696,7 +715,7 @@ function renderBattle(){
   +'<button class="hand-arrow" data-act="hand-prev" aria-label="前の札を選ぶ"'
   +((enemyPhase||n===0||selectedIdx===0)?' disabled':"")
   +'><span class="ha-chev" aria-hidden="true">◀</span><span class="ha-label">前の札</span></button>'
-  +'<div class="energy-orb" aria-label="行動 '+b.energy+'"><b>'+b.energy+'</b><span>行動 / 3</span></div>'
+  +'<div class="energy-orb" aria-label="行動 '+b.energy+'"><span class="px-num" aria-hidden="true">'+String(b.energy).split("").map(function(d){return '<img src="assets/ui/digits/digit-'+d+'.png" alt="">'}).join("")+'</span><span>行動 / 3</span></div>'
   +'<div class="pile draw-pile" aria-label="山札 '+b.drawPile.length+'枚"><b>'+b.drawPile.length+'</b>山札</div>'
   +'</div>'
   +'<div class="hand-fan'+(selectedIdx!==null?" has-selection":"")+'">'+hand+'</div>'
