@@ -313,7 +313,7 @@ function renderMap(){
     if(L>=10&&S.run.afterRest)desc+='<b class="boss-cost">第9層で休んだ代償：ボスが昂ぶっている（'+bossRageText()+'）'+(kind==="bossHeal"?"。回復の昂ぶりと重なり、"+bossRageText(2)+"になる":"")+'</b>';
     if(kind!=="altar"&&kind!=="supply"){
       /* 敵選択肢は全身表示（熊谷指示2026-12-17 19:53、顔トリミング廃止）:
-         名前・説明・噂の文章は出さない。強敵／ボスは枠色と青オーラで示す。
+         名前・説明・噂の文章は出さない。強敵は枠色と目の青炎、ボスは青オーラで示す。
          絵は assets/enemies/ の全身絵を object-fit:contain で欠けずに収める */
       /* メインの1体だけを大きく（熊谷指示2026-12-17 19:55）。取り巻きは表示しない（編成自体は不変） */
       var mainDef=ENEMY_BY_ID[choice.main]||ENEMY_BY_ID.core;
@@ -673,7 +673,7 @@ function renderBattle(){
     +((heroNum&&Date.now()-heroNum.at<950)
       ?'<span class="hero-dmgnum'+(heroNum.blocked?" blocked-num":"")+'" data-key="hd'+heroNum.key+'" aria-hidden="true">'+heroNum.txt+'</span>'
       :"");
-  return '<div class="screen battle-screen no-sit'+(demonActive()?" demon":"")+(demonImpact?" demon-impacting":"")+(enemyPhase?" enemy-phase":"")+'" style="--board:url('+absURL(boardFor(r.layer))+')"><div class="battle-bg" style="background-image:url('+boardFor(r.layer)+')"></div>'+'<div class="flames"></div>'
+  return '<div class="screen battle-screen no-sit'+(demonActive()?" demon":"")+(demonImpact?" demon-impacting":"")+(enemyPhase?" enemy-phase":"")+'" data-layer="'+r.layer+'" style="--board:url('+absURL(boardFor(r.layer))+')"><div class="battle-bg" style="background-image:url('+boardFor(r.layer)+')"></div>'+'<div class="flames"></div>'
   +demonImpact
   /* A. mini header 4% */
   +'<div class="b-head"><span>第<b>'+r.layer+'</b>層</span><span>深度<b>−'+depthOf(r.layer)+'m</b></span><span><b>'+b.turn+'</b>ターン目</span><span class="sp"></span>'

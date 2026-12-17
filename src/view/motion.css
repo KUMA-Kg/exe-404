@@ -2417,3 +2417,16 @@ body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;col
 
 /* 2026-12-18 敵25体を48x65ピクセルに統一: 拡大時はドットをそのまま出す */
 .combat .foe .port img,.op-foe img,.codex-art img{image-rendering:pixelated}
+
+
+/* 2026-12-18 背景上寄せ・強敵オーラ削除（熊谷指示） */
+/* 1・2層と3・4層の背景だけ、従来 center 26% から上へ寄せる */
+.battle-screen[data-layer="1"] .battle-bg,
+.battle-screen[data-layer="2"] .battle-bg,
+.battle-screen[data-layer="3"] .battle-bg,
+.battle-screen[data-layer="4"] .battle-bg{background-position:center 12%}
+/* 強敵の青いオーラと青い縁取りは消し、目の青炎（.foe-eye-glow）だけ残す。ボスの青オーラは維持 */
+.combat .foe.elite-foe .port::before{display:none!important;animation:none!important}
+.combat .foe.elite-foe .port img{filter:drop-shadow(3px 5px 0 rgba(43,33,64,.35))!important}
+.combat .foe.elite-foe.target .port img{filter:drop-shadow(0 0 14px rgba(255,233,138,.95)) drop-shadow(3px 5px 0 rgba(43,33,64,.35))!important}
+.node.body-only.elite{box-shadow:3px 3px 0 #e64550}
