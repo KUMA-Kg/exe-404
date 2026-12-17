@@ -386,7 +386,7 @@ function playCard(handIdx){
   /* 対象厳守：カード処理中は狙いを移さない（多段の残り・手順完了効果は消える）。処理後にだけ右隣／左端へ移す */
   retargetAfterDeath();
   var wonNow=checkWin();
-  if(!wonNow&&S.run.hp<=0)die();
+  if(!wonNow&&S.run.hp<=0)die(demonActive()?"demon":null);
   else if(!wonNow)save();
   render();
 }
@@ -453,7 +453,7 @@ async function endTurn(){
     S.run.hp-=demonDmg;S.run.demonTurns--;
     blog("悪魔化の代償。"+demonDmg+"ダメージ"+(demonBlocked>0?"（防御で"+demonBlocked+"軽減）":"")+"（残り"+S.run.demonTurns+"ターン）。");
     emit(EV.DEMON_TICK,{dmg:demonDmg,blocked:demonBlocked});
-    if(S.run.hp<=0){die();render();return}
+    if(S.run.hp<=0){die("demon");render();return}
     if(S.run.demonTurns<=0){
       b.stage=0;blog("悪魔化が解けた。");emit(EV.DEMON_END,{by:"timeout"});
       if(S.run.desire>=DEMON_THRESHOLD)startDemon();
@@ -552,8 +552,9 @@ async function endTurn(){
   emit(EV.TURN_START,{turn:b.turn,layer:S.run.layer});
   save();render();
 }
-function die(){
+function die(cause){
   enemyPhase=false;emit(EV.BATTLE_END,{won:false});
+  S.deathDemonSelf=(cause==="demon"); /* 悪魔化の代償・自傷で倒れた場合のみ死亡画面が変わる */
   S.meta.deaths++;S.meta.bodies++;
   S.incentiveChoices=sample(INCENTIVES,3).map(function(x){return x.id});
   S.screen="death";S.battle=null;emit(EV.DEATH,{});save();

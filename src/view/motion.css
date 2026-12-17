@@ -2396,3 +2396,17 @@ body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;col
 /* 行動数のマイクラ風ピクセル数字（2026-12-18熊谷指示・コード描画） */
 .energy-orb .px-num{display:flex;align-items:center;justify-content:center;line-height:0}
 .energy-orb .px-num img{height:30px;width:auto;image-rendering:pixelated;pointer-events:none}
+
+/* 死亡画面 2026-12-18：ボタン直下配置・カード列・悪魔化自滅のバグ文字 */
+.death-screen .scrap-img.scrap-hero{width:min(190px,58vw)}
+.death-screen .death-cta{margin:8px 16px 2px;padding:0}
+.death-screen .death-cta .btn{width:100%}
+.death-cards{display:flex;flex-direction:column;gap:8px;margin:10px 16px 14px}
+.death-card{background:rgba(255,244,214,.95);color:var(--ink);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 10px;font-size:13px;font-weight:700;line-height:1.6;text-align:left}
+.death-card b{display:block;font-size:11px;letter-spacing:.14em;color:#b02a40;margin-bottom:2px}
+.death-card-main b{font-size:16px;letter-spacing:.06em;color:var(--ink)}
+.death-card-hero{background:var(--bk-mint)}
+.death-card-rumor{background:rgba(6,14,30,.9);color:#f0e6d2;border-style:dashed;border-color:#7dffd6}
+.death-card-rumor b{color:#7dffd6}
+.death-bug{margin:8px 16px 6px;padding:10px 12px;background:rgba(6,14,30,.92);color:#ff9a8a;border:3px solid #b02a40;box-shadow:3px 3px 0 #000;font-family:"DotGothic16",monospace;font-size:13px;line-height:1.9;text-align:left;word-break:break-all}
+.death-screen .big-line.death-demon{background:#b02a40;color:#fff}

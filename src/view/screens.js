@@ -777,12 +777,31 @@ function renderAltar(){
   +'<div class="section-h"><div class="kicker">ALTAR ／ 祭壇・深度−'+depthOf(S.run.layer)+'m</div><h2>祭壇</h2><p>銀の覆い皿は、開かない。欲を焚き付ける呪いを武器にする民の儀式だ。祈りがまだ温かい中で、1つだけ選べる。'+(S.run.layer===9?"次はボス戦。休んだ分、ボスが昂ぶる（"+bossRageText()+"）。":"次の層は強敵だらけだ。")+'</p></div>'+body+'</div>';
 }
 function renderDeath(){
+  var demonSelf=!!S.deathDemonSelf;
+  var seed=rumorSeed();
+  var hero=HERO_LINES.death[seed%HERO_LINES.death.length];
+  var big=BIG_LINES.death[(seed+3)%BIG_LINES.death.length];
+  var rum=RUMORS[Math.abs(seed+7)%RUMORS.length][0];
+  var title=demonSelf
+    ? '<div class="death-bug" aria-label="悪魔化して自滅した">'
+      +'<div>「もっと、もっと、もっと――」</div>'
+      +'<div>欲望、20。13番目の月が、ぼくの画面に昇る。</div>'
+      +'<div>「欲しがりなさい。それが、救いです」</div>'
+      +'<div>戦いは終わらない。戦いは終わらな■。戦いは■わら■■■</div>'
+      +'<div>個体、終了。影だけが、先に歩いてい■。影だけが、影だけが、影だ■が――</div>'
+      +'</div><div class="big-line death-demon">悪魔・・・</div>'
+    : '<div class="big-line">やられた。</div>';
   return '<div class="screen death-screen"><div class="hero" style="flex:none;padding-bottom:6px"><div class="hero-bg" style="background-image:url('+UI_ART.revival+')"></div><div class="flames"></div>'
   +'<div class="kicker">BODY LOST ／ 個体欠番・404</div>'
   +'<img class="scrap-img scrap-hero" src="'+UI_ART.heroScrap+'" alt="スクラップになったEXE-404。色を失い、糸の切れた半死体操演の姿">'
-  +'<div class="big-line">やられた。</div>'+heroLineHTML("death")+bigLineHTML("death")
-  +'<p class="tagline">糸がすべて切れ、借りていた肉が落ちた。この個体は戻れない。<br>到達：第'+(S.run?S.run.layer:1)+'層（深度−'+depthOf(S.run?S.run.layer:1)+'m）／ 処理 '+(S.run?S.run.kills:0)+' 件<br>コア破砕は未完。だが割れた画面越しに記録だけ回収された。次の個体が、継承の間で目覚める。</p>'+rumorHTML(false,7)+'<p class="meta-note">猿たちの噂：「404はまた来る」</p></div>'
-  +'<div class="choices"><button class="btn red" data-act="revive">継承の間へ送還する</button></div></div>';
+  +title
+  +'<div class="choices death-cta"><button class="btn red" data-act="revive">ビッグリソースへ転送</button></div>'
+  +'<div class="death-cards">'
+  +'<div class="death-card death-card-main"><b>糸は全て切れ、</b><span>借りていた肉が落ちた。この個体は戻れない。<br>到達：第'+(S.run?S.run.layer:1)+'層（深度−'+depthOf(S.run?S.run.layer:1)+'m）／ 処理 '+(S.run?S.run.kills:0)+' 件<br>コア破砕は未完。だが割れた画面越しに記録だけ回収された。次の個体が、継承の間で目覚める。</span></div>'
+  +'<div class="death-card death-card-hero"><b>EXE-404</b><span>「'+esc(hero)+'」</span></div>'
+  +'<div class="death-card death-card-big"><b>ビッグリソース</b><span>「'+esc(big)+'」</span></div>'
+  +'<div class="death-card death-card-rumor"><b>猿たちの噂</b><span>「'+esc(rum)+'」</span></div>'
+  +'</div></div></div>';
 }
 function renderEpilogue(){
   var choices=(S.incentiveChoices&&S.incentiveChoices.length?S.incentiveChoices:sample(INCENTIVES,3).map(function(x){return x.id}));
