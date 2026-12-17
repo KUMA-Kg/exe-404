@@ -208,7 +208,7 @@ function checkWin(){
     else if(mainFoe){S.run.corpse={id:mainFoe.id,name:mainFoe.name,line:mainFoe.line};
       var gotFx=corpseFx();
       S.corpseNote="肉、取得。自我、停止。呪い、残存。「"+mainFoe.name+"」の手、借用。"+(gotFx?"癖「"+gotFx.nm+"」："+gotFx.short+"（次の戦闘から）。":"")}
-    addShards(1+(b.kind==="elite"?ELITE_CHIP:0)); /* ステージクリアでチップ+1（上限10）。強敵はさらに+1 */
+    S.chipPickup=(Math.random()<0.5)?addShards(1):0; /* ステージクリア後、チップを拾えるかは50%。拾えたら+1（初期0・上限10、熊谷指示2026-12-18） */
     if(b.kind==="elite"&&ELITE_MAXHP){S.run.maxhp+=ELITE_MAXHP;S.run.hp+=ELITE_MAXHP} /* 強敵の外殻で補強 */
     S.run.desire=Math.max(0,S.run.desire-6);
     if(!boss)S.run.hp=Math.min(S.run.maxhp,S.run.hp+(S.run.elite?7:4));

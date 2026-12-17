@@ -427,17 +427,17 @@ var CARD_LINES={
 Object.keys(CARD_LINES).forEach(function(id){if(CARDS[id])CARDS[id].line=CARD_LINES[id]});
 var POOL=Object.keys(CARDS).filter(function(id){return CARDS[id].rarity!=="curse"});
 var RARITY_LABEL={common:"コモン",uncommon:"アンコモン",rare:"レア",curse:"呪い"};
-/* 出現率（1枠あたり）。レアが出ない枠ごとにレア率+2%（最大+12%）の補正が乗り、レアが出ると補正は0に戻る */
+/* 出現率（1枠あたり）。通常・強敵ともコモン75%・アンコモン20%・レア5%（熊谷指示2026-12-18）。ボスはレア確定 */
 var REWARD_RATES={
-  normal:{common:55,uncommon:37,rare:8},
-  elite:{common:45,uncommon:35,rare:20},
+  normal:{common:75,uncommon:20,rare:5},
+  elite:{common:75,uncommon:20,rare:5},
   boss:{common:0,uncommon:0,rare:100}
 };
 function poolByRarity(r){return POOL.filter(function(id){return CARDS[id].rarity===r})}
 var CURSES=["haisha","oya","tabenokoshi"];
 function rollRarity(kind){
   var rates=REWARD_RATES[kind]||REWARD_RATES.normal;
-  var offset=(kind==="boss")?0:Math.min(12,(S.run&&S.run.rareOffset)||0);
+  var offset=0;
   var rareP=Math.min(100,rates.rare+offset);
   var uncommonP=rates.uncommon;
   var roll=Math.random()*100;
@@ -450,16 +450,12 @@ function makeReward(kind){
   var out=[];
   for(var slot=0;slot<3;slot++){
     var rarity=rollRarity(kind);
-    if(kind!=="boss"&&S.run){
-      if(rarity==="rare")S.run.rareOffset=0;
-      else S.run.rareOffset=Math.min(12,((S.run.rareOffset)||0)+2);
-    }
     var candidates=poolByRarity(rarity).filter(function(id){
       return !out.some(function(o){return o.id===id})});
     if(!candidates.length)candidates=POOL.filter(function(id){
       return !out.some(function(o){return o.id===id})});
     var id=pick(candidates);
-    var upP=rarity==="rare"?0.5:(rarity==="uncommon"?0.45:0.35);
+    var upP=0.01; /* プラス付きは1%（熊谷指示2026-12-18） */
     out.push({id:id,up:Math.random()<upP});
   }
   return out;
