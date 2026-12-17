@@ -276,6 +276,12 @@ on(EV.FOE_PHASE_END,function(){heroFx=null;attackingIdx=-1;actingIdx=-1});
 /* 画像が読めないとき（ファイル未作成・名前違い）は仮画像に差し替える */
 document.addEventListener("error",function(ev){
   var t=ev.target;
+  if(t&&t.tagName==="IMG"&&t.classList&&t.classList.contains("head-img")){
+    /* 首画像が読めないときは「？」仮画像を出さず、首トロフィーごと隠す */
+    var wrap=t.closest?t.closest(".head-trophy"):null;
+    if(wrap)wrap.style.display="none";else t.style.display="none";
+    return;
+  }
   if(t&&t.tagName==="IMG"&&t.getAttribute("src")!==ASSET_PLACEHOLDER){t.setAttribute("src",ASSET_PLACEHOLDER)}
 },true);
 
@@ -289,17 +295,23 @@ function headFallbackId(L){
   for(var i=0;i<ENEMIES.length;i++)if(ENEMIES[i].tier===t)return ENEMIES[i].id;
   return null;
 }
+/* 首画像が実在する敵IDだけを許す（召喚の子 id="summon" や旧セーブの未知IDで「？」にしない） */
+function headValidId(id){
+  if(!id||id==="core"||typeof ENEMIES==="undefined")return null;
+  for(var i=0;i<ENEMIES.length;i++)if(ENEMIES[i].id===id)return id;
+  return null;
+}
 function headIdForLayer(L){
   if(!(L>1))return null;
-  return headByLayer[L-1]||headFallbackId(L);
+  return headValidId(headByLayer[L-1])||headFallbackId(L);
 }
 on(EV.NEW_GAME,function(){headByLayer={};headLastKill=null});
 on(EV.REVIVE,function(){headByLayer={};headLastKill=null});
 on(EV.BATTLE_START,function(){headLastKill=null});
-on(EV.ENEMY_HIT,function(p){if(p.enemy&&p.enemy.hp<=0&&p.enemy.id&&p.enemy.id!=="core")headLastKill=p.enemy.id});
+on(EV.ENEMY_HIT,function(p){if(p.enemy&&p.enemy.hp<=0){var hid=headValidId(p.enemy.art||p.enemy.id);if(hid)headLastKill=hid}});
 on(EV.BATTLE_END,function(p){
   if(!p.won||!S.run||!S.battle)return;
-  var id=headLastKill;
-  if(!id){var en=S.battle.enemies;if(en.length)id=en[en.length-1].id}
-  if(id&&id!=="core")headByLayer[S.run.layer]=id;
+  var id=headValidId(headLastKill);
+  if(!id){var en=S.battle.enemies;for(var i=en.length-1;i>=0&&!id;i--)id=headValidId(en[i].art||en[i].id)}
+  if(id)headByLayer[S.run.layer]=id;
 });

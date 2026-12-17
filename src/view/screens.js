@@ -330,12 +330,13 @@ function renderMap(){
       var mainDef=ENEMY_BY_ID[choice.main]||ENEMY_BY_ID.core;
       var bossTag=kind==="boss"?"正面から":kind==="bossHeal"?"回復して挑む":kind==="bossChip"?"補給して挑む":"";
       return '<button class="node body-only '+kind+'" data-act="node" data-kind="'+kind+'" data-idx="'+i+'" aria-label="'+esc(title)+'">'
+        +'<img class="node-bg" src="'+boardFor(L)+'" alt="">'
         +'<img class="node-body" src="'+verArt(enemyArtOf(mainDef))+'" alt="">'
         +(bossTag?'<span class="node-tag">'+bossTag+'</span>':"")+'</button>';
     }
     var short=kind==="supply"?"チップ+1・HP+8":kind==="altar"?"回復／削除／強化":"";
     var nextNote=L>=9?"次はボス戦":"次は強敵";
-    return '<button class="node rest-node '+kind+'" data-act="node" data-kind="'+kind+'" data-idx="'+i+'" aria-label="'+esc(title)+'"><img src="'+img+'" alt=""><b>'+title+'</b><span>'+short+'</span><span class="next-note">'+nextNote+'</span></button>';
+    return '<button class="node rest-node '+kind+'" data-act="node" data-kind="'+kind+'" data-idx="'+i+'" aria-label="'+esc(title)+'"><img class="node-bg" src="'+img+'" alt=""><span class="rest-caption"><b>'+title+'</b><span>'+short+'</span><span class="next-note">'+nextNote+'</span></span></button>';
   }).join("");
   var shaft="";
   for(var i=10;i>=1;i--){

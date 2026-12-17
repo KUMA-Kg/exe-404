@@ -2372,3 +2372,23 @@ body[data-scr=title] .screen.op-b .op-hero{background-size:100% auto}
 .rail-right .hand-arrow{min-height:36px}
 .rail-right .pile-row .pile{font-size:11px;white-space:nowrap;padding:2px 0}
 .rail-right .pile-row .pile b{font-size:16px}
+
+/* ステージ選択カード背景フルブリード（2026-12-17 21:06 熊谷指示）:
+   祭壇・補給など背景画像を使うカードは、画像をカード枠いっぱいに敷く。
+   敵カードも層の背景を枠いっぱいに敷き、メイン1体全身表示はその上に残す。
+   文字は下部の半透明帯に重ねて読めるようにする。カード寸法は等幅・等高のまま。 */
+body[data-scr=map] .node{position:relative;padding:0}
+body[data-scr=map] .node img.node-bg{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center;border:0;background:#171126;padding:0;z-index:0}
+body[data-scr=map] .node.body-only img.node-bg{filter:brightness(.62) saturate(.9)}
+body[data-scr=map] .node.body-only img.node-body{position:relative;z-index:1}
+body[data-scr=map] .node.body-only .node-tag{position:relative;z-index:2;margin-bottom:6px}
+body[data-scr=map] .node.rest-node{justify-content:flex-end}
+body[data-scr=map] .node.rest-node .rest-caption{position:relative;z-index:1;display:flex;flex-direction:column;
+  align-items:center;gap:1px;width:100%;padding:7px 4px 8px;text-align:center;
+  background:linear-gradient(180deg,rgba(10,8,20,0),rgba(10,8,20,.82) 34%,rgba(10,8,20,.92))}
+body[data-scr=map] .node.rest-node .rest-caption b{font-size:17px;line-height:1.25;color:#fff7e6;
+  text-shadow:2px 2px 0 rgba(0,0,0,.75)}
+body[data-scr=map] .node.rest-node .rest-caption span{font-size:11.5px;line-height:1.4;color:#f3e9d2;
+  font-weight:900;white-space:nowrap;text-shadow:1px 1px 0 rgba(0,0,0,.8)}
+body[data-scr=map] .node.rest-node .rest-caption .next-note{font-size:10.5px;color:#ffb3ba}
