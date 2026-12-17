@@ -1696,8 +1696,8 @@ body[data-scr=map] .foot-note,body[data-scr=map] .shaft-row,body[data-scr=reward
 @media(prefers-reduced-motion:reduce){.breath{animation:none}}
 .combat .hero-port>.glow{z-index:0}
 /* 4. 被害予測：上部の黄色いバーは廃止。主人公HPゲージの下の細いバー（文字なし）。上の空きは戦場へ */
-.battle-screen.no-sit{grid-template-rows:4fr 6fr 50fr 4fr 36fr}
-.battle-screen.no-sit.demon-info{grid-template-rows:4fr 6fr auto 47fr 4fr 36fr}
+.battle-screen.no-sit{grid-template-rows:4fr 6fr 54fr 36fr}
+.battle-screen.no-sit.demon-info{grid-template-rows:4fr 6fr auto 51fr 36fr}
 .pred-bar{position:absolute;left:0;right:0;top:36px;height:7px;display:flex;border:2px solid var(--ink);background:rgba(255,255,255,.75);overflow:hidden;box-sizing:content-box;margin:0}
 .pred-bar i{display:block;height:100%}
 .pred-bar .pb-block{background:repeating-linear-gradient(90deg,#4db8e8 0 4px,#2b86c6 4px 8px)}

@@ -705,9 +705,7 @@ function renderBattle(){
   +hpPlate("hero",r.hp,r.maxhp,blockHeld?hold.block:b.block,enemyPhase?0:hurt+cursePrev,enemyPhase?0:demonPrev,heroSubLeft,enemyPhase?(heroFx&&heroFx.blocked?'<span class="ok">防御で止めた'+(heroFx.absorbed||0)+'・通った0</span>':heroFx?'<span class="pv">'+(heroFx.absorbed>0?'止めた'+heroFx.absorbed+'／通った':'爪痕 ')+'−'+heroFx.dmg+'</span>':'<span class="pv">敵の攻撃中</span>'):heroSubRight,heroHpFrom,90,predHTML)
   +'</div>'
   +'<div class="foes three n'+Math.min(3,slotN)+'">'+foes+'</div></div>'+tipPanelHTML(b,r)+'</div>'
-  /* E. mini log 4% */
-  +'<div class="mini-log"><div class="ml-main">'+mlMain+'</div>'
-  +'<div class="hand-hint" id="hand-hint">'+esc(mlHint)+'</div></div>'
+  /* E. mini log（案内バナー）は2026-12-18に削除 */
   /* F. hand / controls 36% */
   +'<div class="hand-zone">'
   +'<div class="rail rail-left">'
