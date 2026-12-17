@@ -131,8 +131,8 @@ var HERO_ART={
    地面ラインは画像高さの80%に統一（キャラ接地位置に合わせる）。1・2/3・4/5・6・7は左右反転済み */
 var BOARD_ART={
   layer12:"assets/boards/layer01-02.webp",
-  layer34:"assets/boards/layer03-04.webp",
-  layer567:"assets/boards/layer05-07.webp",
+  layer34:"assets/boards/layer05-07.webp", /* 3・4と5・6・7の背景を入れ替え（2026-12-18 熊谷指示）。曲は背景区切り連動のまま */
+  layer567:"assets/boards/layer03-04.webp",
   layer89:"assets/boards/layer08-09.webp",
   layer10:"assets/boards/layer10.webp"
 };
