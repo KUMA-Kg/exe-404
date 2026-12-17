@@ -2,13 +2,14 @@
 /* src/game/run.js — 降下（ラン）全体：保存、初期デッキ、支給、マップの3択、報酬・祭壇・補給、層の移動。（ゲーム担当） */
 var LAYER_NAMES=["","名札の市場","債務の窓口","枯れ木の岸と祭りの外縁","注目の祭壇","教室と厨房","祭祀と警備","治療室と古傷の兵舎","女王の巣と金庫","相続の宴卓","招かれた鱗"];
 function depthOf(L){return L*120}
+/* 起動時報酬（2026-12-18 熊谷指示）：6択テーブルから3つ表示して選ぶ */
 var INCENTIVES=[
-{id:"hp",name:"装甲の継承",desc:"最大HP+12。前の個体の外殻と、借りていた肉の癖をそのまま使う。"},
-{id:"card",name:"戦闘記録の移植",desc:"レア札を1枚、開始デッキへ移植する。死体の指が、まだ覚えている。"},
-{id:"shard",name:"チップの支給",desc:"記憶片チップを3個支給（上限10）。戦闘中に使える使い切り。"},
-{id:"thin",name:"不要回路の切除",desc:"開始デッキから札を1枚取り除く。糸を1本減らす。薄いデッキは、強い。"},
-{id:"cool",name:"冷却材の増槽",desc:"「もっと」系の欲望上昇-1（最低0）。"},
-{id:"armor",name:"予備ボディの接続",desc:"各戦闘の開始時、防御6を得る。"}
+{id:"hp",name:"装甲の継承",desc:"最大HP+8。前の個体の外殻をそのまま使う。"},
+{id:"shard",name:"チップの支給",desc:"記憶片チップを2個支給（上限10）。戦闘中に使える使い切り。"},
+{id:"thin",name:"不要回路の切除",desc:"開始デッキからカードを1枚削除する。薄いデッキは、強い。"},
+{id:"uncommon",name:"戦闘記録の移植",desc:"アンコモンカードを1枚、開始デッキへ追加する。"},
+{id:"desire",name:"欲望の先行注入",desc:"欲望メーター初期+10。悪魔化（20）まであと半分。"},
+{id:"weakfoe",name:"降下路の工作",desc:"3層目までの敵HP-20%。序盤の群れが薄くなる。"}
 ];
 /* ============ state / save ============ */
 var SAVE_KEY="exe404-save-v8";
@@ -24,15 +25,15 @@ function sample(a,n){return shuffle(a.slice()).slice(0,n)}
 /* 初期デッキ10枚：攻撃・起動5／照準・防御4／執行1 */
 function starterDeck(){return["issei","issei","issei","issei","issei","kaisen","kaisen","kaisen","kaisen","heirei"].map(function(id){return{id:id,up:false}})}
 function startRun(incentiveId){
-  var run={hp:66,maxhp:66,deck:starterDeck(),layer:1,desire:0,shards:0,cool:false,armor:false,choices:null,elite:false,kills:0,afterRest:false,demonTurns:0,seen:[],encounter:null,rareOffset:0,corpse:null};
-  if(incentiveId==="hp"){run.maxhp+=12;run.hp+=12}
-  if(incentiveId==="shard")run.shards=Math.min(SHARD_MAX,run.shards+3);
-  if(incentiveId==="cool")run.cool=true;
-  if(incentiveId==="armor")run.armor=true;
-  if(incentiveId==="card"){var rares=POOL.filter(function(id){return CARDS[id].rarity==="rare"});run.deck.push({id:pick(rares),up:false})}
+  var run={hp:66,maxhp:66,deck:starterDeck(),layer:1,desire:0,shards:0,cool:false,armor:false,weakfoe:false,choices:null,elite:false,kills:0,afterRest:false,demonTurns:0,seen:[],encounter:null,rareOffset:0,corpse:null};
+  if(incentiveId==="hp"){run.maxhp+=8;run.hp+=8}
+  if(incentiveId==="shard")run.shards=Math.min(SHARD_MAX,run.shards+2);
+  if(incentiveId==="uncommon"){var uncommons=POOL.filter(function(id){return CARDS[id].rarity==="uncommon"});run.deck.push({id:pick(uncommons),up:false})}
+  if(incentiveId==="weakfoe")run.weakfoe=true;
   if(incentiveId==="thin"){var idx=run.deck.findIndex(function(d){return d.id==="issei"});if(idx>=0)run.deck.splice(idx,1)}
   if(S.meta.inherit&&CARDS[S.meta.inherit.id]){run.deck.push({id:S.meta.inherit.id,up:!!S.meta.inherit.up});S.meta.inherit=null}
   if(S.meta.clears>0)run.desire=S.meta.clears*4;
+  if(incentiveId==="desire")run.desire+=10;
   S.run=run;S.battle=null;S.reward=null;genChoices();S.screen="map";save();
 }
 function genEncounter(){S.run.encounter=makeEncounter(null)}
@@ -51,10 +52,12 @@ function genChoices(){
     /* 休んだ次の層は逃げ場なし。ただし降下路は3つある（強敵・群れ・強敵） */
     kinds=["elite","battle","elite"];
   }else{
-    /* 休憩（祭壇・補給）の出現は合計約18%に維持。残りは別群れとの戦闘／強敵 */
+    /* 休憩（祭壇・補給）の出現は合計約18%に維持。強敵の出現率は層で上がるグラデーション
+       （2026-12-18 熊谷指示）：2枠目・3枠目とも強敵になる確率が後半ほど高い */
+    var eliteP=[0,0.15,0.25,0.40,0.55,0.65,0.75,0.85,0.90,0.95][L]||0.95;
     var roll=Math.random();
-    var third=roll<0.09?"altar":roll<0.18?"supply":roll<0.59?"battle":"elite";
-    kinds=["battle","elite",third];
+    var third=roll<0.09?"altar":roll<0.18?"supply":(Math.random()<eliteP?"elite":"battle");
+    kinds=["battle",Math.random()<eliteP?"elite":"battle",third];
   }
   var usedMains=[];
   S.run.choices=shuffle(kinds).map(function(kind){

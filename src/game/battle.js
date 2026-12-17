@@ -95,13 +95,13 @@ function startBattle(kind){
      以前は HP_CURVE の比に加えて HP+7%/層 も掛けており、ボスが想定130→212になっていた（opus-fix 2026-12-17） */
   var layerAtk=Math.floor((L-1)/LAYER_ATK_STEP);
   var foes=[makeEnemy(mainDef,elite,scale,{
-    hpMul:mainHpMul*HP_CURVE[L]/HP_CURVE[mainDef.tier]*(elite?ELITE_HP:1),
+    hpMul:mainHpMul*HP_CURVE[L]/HP_CURVE[mainDef.tier]*(elite?ELITE_HP:1)*((S.run.weakfoe&&L<=3)?0.8:1),
     atkAdj:Math.round((L-mainDef.tier)*1.2)+layerAtk})];
   compIds.forEach(function(id){
     var d=ENEMY_BY_ID[id];
     foes.push(makeEnemy(d,false,scale,{
-      hpMul:(count>=3?0.30:0.34)*HP_CURVE[L]/HP_CURVE[d.tier],
-      atkAdj:Math.round((L-d.tier)*0.9)+layerAtk,atkMul:0.60,supMul:0.65,small:true}));
+      hpMul:(count>=3?0.30:0.34)*HP_CURVE[L]/HP_CURVE[d.tier]*((S.run.weakfoe&&L<=3)?0.8:1),
+      atkAdj:Math.round((L-d.tier)*0.9)+layerAtk,atkMul:0.55,supMul:0.65,small:true}));
   });
   var bossPlan=null,bossNote="";
   if(kind==="boss"){

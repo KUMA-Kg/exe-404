@@ -140,6 +140,8 @@ var CORE101_ART="assets/enemies/core101.webp"; /* 10.1: 青い目玉のハート
 /* タイトル・継承の間などの一枚絵（CSSの背景 bg-pixel*.png は src/view/motion.css から直接参照） */
 var UI_ART={
   heroTitle:"assets/ui/hero-title.webp",
+  supplyPink:"assets/ui/title-bg.webp", /* 補給ノード：前使っていたピンク色の背景（2026-12-18 熊谷指示） */
+  deathBlueFlame:"assets/boards/death-blueflame.webp", /* 死亡画面：青の炎に包まれた背景（2026-12-18 熊谷指示） */
   revival:"assets/ui/revival.webp",
   heroScrap:"assets/ui/hero-scrap.webp",          /* 死亡の間：倒れた素体（blocky 2026-12-17） */
   heroRevival:"assets/ui/hero-revival-sprite.webp", /* 継承の間：復活する素体（blocky 2026-12-17） */

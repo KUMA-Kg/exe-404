@@ -299,7 +299,7 @@ function renderMap(){
     var dup=(kindSeen[kind]>1)?"・別群れ":"";
     var img,sub="";
     if(kind==="altar")img=BOARD_ART.layer567;
-    else if(kind==="supply")img=UI_ART.heroTitle;
+    else if(kind==="supply")img=UI_ART.supplyPink;
     else{
       var def=ENEMY_BY_ID[choice.main]||ENEMY_BY_ID.core;
       img=(kind==="boss"||kind==="bossHeal"||kind==="bossChip")?BOARD_ART.layer10:verArt(enemyArtOf(def));
@@ -780,7 +780,7 @@ function renderDeath(){
       +'<div>個体、終了。影だけが、先に歩いてい■。影だけが、影だけが、影だ■が――</div>'
       +'</div><div class="big-line death-demon">悪魔・・・</div>'
     : '<div class="big-line">やられた。</div>';
-  return '<div class="screen death-screen"><div class="hero" style="flex:none;padding-bottom:6px"><div class="hero-bg" style="background-image:url('+UI_ART.revival+')"></div><div class="flames"></div>'
+  return '<div class="screen death-screen"><div class="hero" style="flex:none;padding-bottom:6px"><div class="hero-bg" style="background-image:url('+UI_ART.deathBlueFlame+')"></div><div class="flames"></div>'
   +'<div class="kicker">BODY LOST ／ 個体欠番・404</div>'
   +'<img class="scrap-img scrap-hero" src="'+UI_ART.heroScrap+'" alt="スクラップになったEXE-404。色を失い、糸の切れた半死体操演の姿">'
   +title
@@ -857,7 +857,7 @@ function overlayHTML(){
     +'<tr><td>強敵</td><td>75%</td><td>20%</td><td>5%</td></tr>'
     +'<tr><td>ボス</td><td>0%</td><td>0%</td><td>100%</td></tr></table>'
     +'<p style="line-height:2;font-size:13.5px">・毒はターン終了時に防御を無視してダメージを与え、1ずつ減る。荊は攻撃されるたび攻撃した敵を刺す。「能力」札はこの戦闘中ずっと効く代わりに焼却される。<br>'
-    +'・全10層、敵は26種。敵は層が深くなるほど強くなる（HPは層ごとの基準値まで伸び、最深部の悪魔は130。攻撃は第3層から上がり、第10層で+7）。強敵はHP×'+ELITE_HP+'・攻撃+'+ELITE_ATK+'、勝てば最大HP+'+ELITE_MAXHP+'。配達員・農夫・漁師・教師・料理人・警備員・配信者・医者・銀行員・弁護士など、人間社会の役職を持つカラフルな猿たちが、層が深くなるほど群れ（2体・3体同時）で襲ってくる。表層の経済奴隷（名札の市場・債務の窓口）から、教室と厨房、祭祀と警備、相続の宴卓を経て深層の支配者へ。最後は第10層・招かれた鱗。ボスが持つコアを砕くことが目的で、その先にもstage10.1がある。<br>・死ねば個体はスクラップになり戻れない。糸が切れて借りた肉が落ち、個体は継承の間へ送還される。次の個体へ、支給（インセンティブ）を1つ継承する。<br>'
+    +'・全10層、敵は26種。敵は層が深くなるほど強くなる（HPは層ごとの基準値まで伸び、最深部の悪魔は130。攻撃は第3層から上がり、第10層で+6）。強敵はHP×'+ELITE_HP+'・攻撃+'+ELITE_ATK+'、勝てば最大HP+'+ELITE_MAXHP+'。配達員・農夫・漁師・教師・料理人・警備員・配信者・医者・銀行員・弁護士など、人間社会の役職を持つカラフルな猿たちが、層が深くなるほど群れ（2体・3体同時）で襲ってくる。表層の経済奴隷（名札の市場・債務の窓口）から、教室と厨房、祭祀と警備、相続の宴卓を経て深層の支配者へ。最後は第10層・招かれた鱗。ボスが持つコアを砕くことが目的で、その先にもstage10.1がある。<br>・死ねば個体はスクラップになり戻れない。糸が切れて借りた肉が落ち、個体は継承の間へ送還される。次の個体へ、支給（インセンティブ）を1つ継承する。<br>'
     +'・倒した敵の死体を借りると、その種の癖が次の戦闘から効く（速達・息止め・にんにく・投網・拍子の5種）。効いている癖は、戦闘画面の主人公名の下に緑の字で出る。<br>'
     +'・自動保存。やり直しはできない。初回クリアは、まず無理だと思え。</p>'
     +'<button class="btn" data-act="close-overlay" style="width:100%">閉じる</button></div></div>';
@@ -964,7 +964,7 @@ function render(){
   /* v6正本：画面ごとの背景（CSSが body[data-scr] と --scr-bg で使う）。タイトル・クリアは title-bg、死亡は青い炎の層、継承は祭壇、休憩は穴の市場 */
   var bgLayer=Math.max(1,Math.min(10,(S.run&&S.run.layer)||1));
   if(document.body&&document.body.setAttribute)document.body.setAttribute("data-scr",S.screen);
-  document.documentElement.style.setProperty("--scr-bg","url("+absURL(S.screen==="death"?BOARD_ART.layer89:(S.screen==="mother"?BOARD_ART.layer10:(S.screen==="altar"?BOARD_ART.layer567:boardFor(bgLayer))))+")");
+  document.documentElement.style.setProperty("--scr-bg","url("+absURL(S.screen==="death"?UI_ART.deathBlueFlame:(S.screen==="mother"?BOARD_ART.layer10:(S.screen==="altar"?BOARD_ART.layer567:boardFor(bgLayer))))+")");
   if(S.screen!=="battle"&&typeof FXQ!=="undefined")FXQ.flush();
   var html="";
   if(S.screen==="title")html=renderTitle();
