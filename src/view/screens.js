@@ -542,10 +542,8 @@ function renderBattle(){
       +'</button>';
   });
   foes=foes.map(function(h,i){return h===null?null:{s:slotOf[i],h:h}}).filter(Boolean).sort(function(a,b2){return a.s-b2.s}).map(function(o){return o.h}).join("");
-  var incoming=totalIncoming(),hurt=Math.max(0,incoming-b.block);
-  var demonPrev=(demonActive()&&!(selFx&&selFx.demonReset))?DEMON_TICK-Math.min(b.block,6):0;
-  var cursePrev=b.hand.reduce(function(sum,inst){return sum+(CARDS[inst.id].fx.endDmg||0)},0);
-  var totalHurt=hurt+demonPrev+cursePrev;
+  /* 被害予測は endTurn と同じ順序のシミュレーション（predictedHurt）で出す。防御の二重計算をしない */
+  var pred=predictedHurt(),totalHurt=pred.hurt;
   var n=b.hand.length,mid=(n-1)/2;
   /* fan stays inside the centre column: rails (62+74) + gaps/padding are reserved */
   var vw=Math.min(window.innerWidth||390,440);
@@ -562,7 +560,7 @@ function renderBattle(){
     return cardHTML(inst,"play",i,style);
   }).join("");
   var mc=mottoCost();
-  var blockedPart=Math.min(incoming,b.block);
+  var blockedPart=pred.blocked;
   var heroSubLeft="手順完了 "+b.completions+"回";
   var heroSubRight=totalHurt>0
     ?(totalHurt>=r.hp
@@ -590,7 +588,7 @@ function renderBattle(){
     if(fx.dmg)parts.push(fx.all?"全体攻撃":"攻撃"+(fx.hits?"（"+fx.hits+"回）":""));
     if(selPreview&&selPreview.triggered)parts.push("悪魔化する");
     var prevBlock=(fx.block?fx.block+up:0)+(fx.blockDesire?Math.min(14,r.desire)+(selInst.up?3:0):0)+(fx.blockPerFoe?fx.blockPerFoe*b.enemies.filter(function(e){return e.hp>0}).length:0)+(fx.stageBlock&&c.stage>=0&&c.stage===b.stage?fx.stageBlock:0);
-    if(prevBlock||fx.block||fx.blockDesire)parts.push("防御+"+prevBlock+" → 被害 "+hurt+"→"+Math.max(0,incoming-(b.block+prevBlock)));
+    if(prevBlock||fx.block||fx.blockDesire)parts.push("防御+"+prevBlock+" → 被害 "+totalHurt+"→"+predictedHurt(prevBlock).hurt);
     if(fx.heal)parts.push("回復+"+Math.min(fx.heal+up,Math.max(0,r.maxhp-r.hp)));
     if(fx.buff)parts.push("次の攻撃+"+(fx.buff+up));
     if(fx.weak)parts.push("敵を弱体"+fx.weak+"T");
@@ -691,7 +689,7 @@ function renderBattle(){
   +'<div class="nm">'+form.nm+'</div>'+(function(){var f=corpseFx();
     return f?'<div class="sp2" title="'+esc(r.corpse.name)+'の肉：'+esc(f.desc)+'"><span class="cfx">'+f.nm+'</span>'+esc(f.short)+'</div>'
       :'<div class="sp2">'+(r.corpse?esc(r.corpse.name)+"の肉を借用中":"半死体操演・肉なし")+'</div>'})()
-  +hpPlate("hero",r.hp,r.maxhp,blockHeld?hold.block:b.block,enemyPhase?0:hurt+cursePrev,enemyPhase?0:demonPrev,heroSubLeft,enemyPhase?(heroFx&&heroFx.blocked?'<span class="ok">防御で止めた'+(heroFx.absorbed||0)+'・通った0</span>':heroFx?'<span class="pv">'+(heroFx.absorbed>0?'止めた'+heroFx.absorbed+'／通った':'爪痕 ')+'−'+heroFx.dmg+'</span>':'<span class="pv">敵の攻撃中</span>'):heroSubRight,heroHpFrom,90,predHTML)
+  +hpPlate("hero",r.hp,r.maxhp,blockHeld?hold.block:b.block,enemyPhase?0:totalHurt-pred.demon,enemyPhase?0:pred.demon,heroSubLeft,enemyPhase?(heroFx&&heroFx.blocked?'<span class="ok">防御で止めた'+(heroFx.absorbed||0)+'・通った0</span>':heroFx?'<span class="pv">'+(heroFx.absorbed>0?'止めた'+heroFx.absorbed+'／通った':'爪痕 ')+'−'+heroFx.dmg+'</span>':'<span class="pv">敵の攻撃中</span>'):heroSubRight,heroHpFrom,90,predHTML)
   +'</div>'
   +'<div class="foes three n'+Math.min(3,slotN)+'">'+foes+'</div></div>'+tipPanelHTML(b,r)+'</div>'
   /* E. mini log（案内バナー）は2026-12-18に削除 */
@@ -1097,7 +1095,9 @@ document.addEventListener("click",function(ev){
   if(act==="newgame"){newGame();return}
   if(act==="revive"){reviveBody();return}
   if(act==="incentive"){SND.notify();startRun(el.getAttribute("data-id"));render();return}
-  if(act==="node"){chooseNode(el.getAttribute("data-kind"),parseInt(el.getAttribute("data-idx"),10));return}
+  if(act==="node"){var nk=el.getAttribute("data-kind");
+    if(nk!=="altar"&&nk!=="supply")SND.footsteps(); /* 敵選択時だけ足音。祭壇・補給では鳴らさない */
+    chooseNode(nk,parseInt(el.getAttribute("data-idx"),10));return}
   if(act==="target"){
     var tIdx=parseInt(el.getAttribute("data-idx"),10);
     if(selectedIdx!==null&&S.battle.hand[selectedIdx]&&isPlayable(S.battle.hand[selectedIdx])){

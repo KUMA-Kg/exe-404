@@ -59,6 +59,15 @@ function noiseSwell(dur,gain,f0,f1){
   });}
 var SND={
   tap:function(){tone(880,660,0.08,"square",0.03)},
+  /* 敵選択時の足音「ザッ、ザッ、ザッ、」（2026-12-19熊谷指示）。
+     既存作品の音源は使わず、短い低めの擦過ノイズ＋土を踏む低音を3回、等間隔で合成する。全体約0.7秒 */
+  footsteps:function(){
+    [0,0.26,0.52].forEach(function(d,i){
+      noiseBurst(0.18,0.17,1100,d);
+      noiseBurst(0.1,0.07,2600,d+0.02);
+      tone(95-i*6,52,0.13,"sine",0.1,d);
+    });
+  },
   notify:function(){tone(1560,1560,0.09,"sine",0.05);tone(2090,2090,0.12,"sine",0.04,0.09)},
   /* 札入手＝インストール完了（8bit調）：矩形波のデータ転送ピコピコ→上昇アルペジオ→完了の2音 */
   install:function(){

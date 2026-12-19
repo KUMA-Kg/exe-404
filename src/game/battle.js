@@ -150,6 +150,77 @@ function drawCards(n){
   if(drawn.length)emit(EV.DRAW,{uids:drawn});
 }
 function totalIncoming(){return S.battle.enemies.reduce(function(s,e){return s+(e.hp>0?intentAtk(e):0)},0)}
+/* 被害予測：ターン終了〜敵行動で実際に減るHPと、防御で止まる量を、endTurn と同じ順序で計算だけする。
+   順: 手札の呪い（終了時ダメージ・欲望で悪魔化）→ 毒（敵が死ぬ／ボス第2形態で行動が変わる）→
+       悪魔化の代償（防御を最大6消費してから敵攻撃）→ 敵行動（全体強化・回復・荊で攻撃者が死ぬ、まで）。
+   旧表示式は防御を敵攻撃と悪魔代償で二重に数え、毒死・全体強化・荊・呪い経由の悪魔化を見ていなかった（2026-12-19修正）。 */
+function predictedHurt(extraBlock){
+  var b=S.battle,r=S.run;
+  var hp=r.hp,block=b.block+(extraBlock||0),hurt=0,blocked=0,demonHurt=0;
+  var desire=r.desire,demon=demonActive();
+  var foes=b.enemies.map(function(e){return{id:e.id,hp:e.hp,maxhp:e.maxhp,weak:e.weak,vuln:e.vuln,poison:e.poison||0,atkUp:e.atkUp,idx:e.idx,pattern:e.pattern,phase2:!!e.phase2}});
+  function phase2(e){
+    if((e.id==="core"||e.id==="scales")&&e.hp>0&&e.hp<=(e.id==="scales"?Math.floor(e.maxhp/2):CORE_PHASE2_HP)&&!e.phase2){
+      e.phase2=true;e.pattern=[{t:"atk",v:16},{t:"summon"},{t:"block",v:8,menace:1},{t:"atk",v:24}];e.idx=0;
+      if(e.id==="scales"){e.weak=0;e.vuln=0;e.poison=0}
+    }
+  }
+  /* 1. 手札の呪い（防御では防げない）。欲望が閾値を越えると悪魔化し、そのターンの代償も払う */
+  b.hand.forEach(function(inst){
+    var fx=CARDS[inst.id].fx;
+    if(fx.endDmg){hurt+=fx.endDmg;hp-=fx.endDmg}
+    if(fx.endDesire){desire+=fx.endDesire;if(!demon&&desire>=DEMON_THRESHOLD){demon=true;desire-=DEMON_THRESHOLD}}
+  });
+  if(hp<=0)return{hurt:hurt,blocked:blocked,demon:demonHurt};
+  /* 行動を残した分と自然冷却で欲望が下がる。addDesire は下がる場合も閾値を判定するので、
+     欲望20以上で悪魔化していない状態だとここで悪魔化して代償を払う */
+  if(b.energy>0){desire=Math.max(0,desire-2*b.energy);
+    if(!demon&&desire>=DEMON_THRESHOLD){demon=true;desire-=DEMON_THRESHOLD}}
+  desire=Math.max(0,desire-1);
+  if(!demon&&desire>=DEMON_THRESHOLD){demon=true;desire-=DEMON_THRESHOLD}
+  /* 2. 毒：敵が行動前に死ぬ／ボスが第2形態になって行動が変わる */
+  foes.forEach(function(e){
+    if(e.hp>0&&e.poison>0){e.hp-=e.poison+(e.vuln>0?2:0);e.poison--;phase2(e)}
+  });
+  if(foes.every(function(e){return e.hp<=0}))return{hurt:hurt,blocked:blocked,demon:demonHurt};
+  /* 3. 悪魔化の代償：防御を最大6まで先に消費する */
+  if(demon){
+    var db=Math.min(block,6);block-=db;blocked+=db;demonHurt=DEMON_TICK-db;hurt+=demonHurt;hp-=demonHurt;
+    if(hp<=0)return{hurt:hurt,blocked:blocked,demon:demonHurt};
+  }
+  /* 4. 敵行動（配列順。召喚の子はこのターン行動しない） */
+  var shards=r.shards;
+  var actorsN=foes.length; /* 召喚の子はこのターン行動しない */
+  for(var ai=0;ai<actorsN;ai++){
+    var e=foes[ai];if(e.hp<=0)continue;
+    var it=e.pattern[e.idx%e.pattern.length];
+    if(it.t==="atk"||it.t==="desireatk"){
+      var hits=it.hits||1;
+      for(var h=0;h<hits;h++){
+        var v=it.v+e.atkUp;if(e.weak>0)v=Math.floor(v*0.75);
+        var bl=Math.min(block,v);block-=bl;blocked+=bl;v-=bl;
+        hurt+=v;hp-=v;
+        if(b.thorns>0&&e.hp>0){e.hp-=b.thorns;phase2(e)}
+        if(hp<=0||e.hp<=0)break;
+      }
+    }else if(it.t==="curseatk"){
+      var cv=it.v+e.atkUp;if(e.weak>0)cv=Math.floor(cv*0.75);
+      var cbl=Math.min(block,cv);block-=cbl;blocked+=cbl;cv-=cbl;
+      hurt+=cv;hp-=cv;
+    }
+    else if(it.t==="buff")e.atkUp+=it.v;
+    else if(it.t==="buffall")foes.forEach(function(x){if(x.hp>0)x.atkUp+=it.v});
+    else if(it.t==="heal")e.hp=Math.min(e.maxhp,e.hp+it.v);
+    else if(it.t==="healall")foes.forEach(function(x){if(x.hp>0)x.hp=Math.min(x.maxhp,x.hp+it.v)});
+    else if(it.t==="steal"){if(shards>0)shards--}
+    else if(it.t==="summon"){
+      if(foes.filter(function(x){return x.hp>0}).length<3)foes.push({id:"summon",hp:it.hp||24,maxhp:it.hp||24,weak:0,vuln:0,poison:0,atkUp:0,idx:0,pattern:[{t:"atk",v:it.atk||8}],phase2:false});
+      else e.atkUp+=2;
+    }
+    if(hp<=0)break;
+  }
+  return{hurt:hurt,blocked:blocked,demon:demonHurt};
+}
 function cardDmg(inst){
   var c=CARDS[inst.id],fx=c.fx;if(!fx.dmg)return 0;
   var d=fx.dmg+(inst.up?(fx.upDmg!=null?fx.upDmg:3):0)+demonBonus(); /* 強化後の火力下げ分は fx.upDmg（2026-12-18） */
