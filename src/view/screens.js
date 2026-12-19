@@ -91,7 +91,7 @@ function dmgBreakdown(inst){
   if(f.shardDmg)add("chip",Math.min(10,S.run.shards));
   if(f.exhaustDmg&&b)add("hai",Math.min(f.exhaustCap||12,(b.exhausted||0)*f.exhaustDmg));
   if(f.symBonus&&b&&b.stage===1)add("sho",f.symBonus);
-  if(f.stageDmg&&b&&c.stage>=0&&c.stage===b.stage)add("shitsu",f.stageDmg);
+  if(f.stageDmg&&b&&c.stage>=0&&c.stage===b.stage)add(["ki","sho","shitsu"][c.stage],f.stageDmg); /* 段一致ボーナスは段のアイコン。執は手順完了だけ */
   if(f.desireDmg&&S.run.desire>=10)add("yoku",f.desireDmg);
   if(f.demonDmg&&demonActive())add("demon",f.demonDmg);
   if(f.curseDmg&&b){var cn=b.hand.concat(b.discard).filter(function(x){return CARDS[x.id].rarity==="curse"}).length;add("noroi",Math.min(3,cn)*f.curseDmg)}
@@ -114,8 +114,32 @@ function dmgBreakdown(inst){
 /* 攻撃札の「今与えるダメージ」アイコン表記（2026-12-17熊谷指示で文字表記から置換）。
    1行目: 単/全＋刀アイコン＋合計（×回数）。2行目: 由来チップ列。
    3行目: 手順完了・連鎖・死体の癖・防御・ドロー・行動・悪魔全体の追加分。数値は従来と同一。 */
+/* 手順完了ボーナスのチップ列（執+数値／連鎖／死体の癖／防御・ドロー／行動）。
+   狙いを倒し切って完了効果が空振りする場合は「執 空振り」と出す（防御+3・ドローは付く）。 */
+function procExtrasHTML(pv,b){
+  var extras=[];
+  if(!pv.completes)return extras;
+  var chainV=(b.chainTurn||0)>=1?6:0,corpseV=corpseProcBonus();
+  if(pv.bonusRaw>0){
+    extras.push(dmChip("shitsu","+"+(pv.bonusRaw-chainV-corpseV)));
+    if(corpseV)extras.push(dmChip("corpse","+"+corpseV));
+    if(chainV)extras.push(dmChip("ren","+"+chainV));
+    if(pv.bonusActual!==pv.bonusRaw)extras.push('<span class="dm-chip dm-actual" title="敵の防御・亀裂を通した実ダメージ"><b>='+pv.bonusActual+"</b></span>");
+  }else{
+    extras.push(dmChip("shitsu","空振り"));
+    if(chainV)extras.push(dmChip("ren","+"+chainV));
+  }
+  if(!pv.perAttack){extras.push(dmChip("shield","+3"));extras.push(dmChip("hand","+1"))}
+  if(chainV&&!b.chainEnergyUsed)extras.push(dmChip("orb","+1"));
+  return extras;
+}
 function dmgBadgeHTML(inst){
-  var c=CARDS[inst.id],f=c.fx;if(!f.dmg)return"";
+  var c=CARDS[inst.id],f=c.fx;
+  if(!f.dmg){ /* 非攻撃札でも手順完了するなら、完了ボーナスをバッジで見せる（不要回路焼却・手順省略など） */
+    if(!(S.battle&&S.screen==="battle"))return"";
+    var pv0=previewAll(inst);if(!pv0.completes)return"";
+    return '<div class="dmg-badge" aria-label="手順完了ボーナス"><span class="dm-row dm-extra">'+procExtrasHTML(pv0,S.battle).join("")+"</span></div>";
+  }
   var hits=f.hits||1,rangeK=f.all?"all":"target";
   if(!(S.battle&&S.screen==="battle")){
     return '<div class="dmg-badge'+(f.all?" all":"")+'" aria-label="基本ダメージ">'
@@ -132,17 +156,7 @@ function dmgBadgeHTML(inst){
   bd.parts.forEach(function(p){chips.push(dmChip(p.k,"+"+p.v))});
   bd.mul.forEach(function(m){chips.push(dmChip(m.k,m.v))});
   if(hi>d)chips.push(dmChip("crack","×1.5"));
-  var pv=previewAll(inst),extras=[];
-  if(pv.completes&&pv.bonusRaw>0){
-    var chainV=(b.chainTurn||0)>=1?6:0,corpseV=corpseProcBonus();
-    var baseV=pv.bonusRaw-chainV-corpseV;
-    extras.push(dmChip("shitsu","+"+baseV));
-    if(corpseV)extras.push(dmChip("corpse","+"+corpseV));
-    if(chainV)extras.push(dmChip("ren","+"+chainV));
-    if(pv.bonusActual!==pv.bonusRaw)extras.push('<span class="dm-chip dm-actual" title="敵の防御・亀裂を通した実ダメージ"><b>='+pv.bonusActual+"</b></span>");
-    if(!pv.perAttack){extras.push(dmChip("shield","+3"));extras.push(dmChip("hand","+1"))}
-    if(chainV&&!b.chainEnergyUsed)extras.push(dmChip("orb","+1"));
-  }
+  var pv=previewAll(inst),extras=procExtrasHTML(pv,b);
   if(f.demonAll&&demonActive())extras.push(dmChip("demon","+"+f.demonAll)+dmChip("all",""));
   var total="";
   if(!f.all&&lo===hi){
@@ -631,6 +645,7 @@ function renderBattle(){
     if(fx.burn)parts.push("呪い1枚を焼く");
     if(fx.burnAll)parts.push("呪いをすべて焼く");
     if(fx.shard)parts.push("チップ+"+fx.shard+"（上限10）");
+    if(selPreview&&selPreview.completes)parts.push(selPreview.bonusRaw>0?"手順完了+"+selPreview.bonusRaw:"手順完了・空振り");
     if(selPreview&&selPreview.completes&&!selPreview.perAttack)parts.push("防御+3・1枚引く");
     if(selPreview&&selPreview.completes&&(b.chainTurn||0)>=1)parts.push("連鎖"+(b.chainEnergyUsed?"":"・行動+1"));
     if(fx.selfDmg)parts.push("HP-"+fx.selfDmg);

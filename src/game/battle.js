@@ -615,7 +615,7 @@ async function endTurn(){
   }
   retargetAfterDeath();
   emit(EV.FOE_PHASE_END,{});enemyPhase=false;
-  if(hurt&&b.stage>0){b.stage--;blog("傷で手順が1段戻った。")}
+  if(hurt&&b.stage>0&&!demonActive()){b.stage--;blog("傷で手順が1段戻った。")} /* 悪魔化中は執行固定：被弾でも段は戻らない（手順干渉と同じ） */
   if(S.run.hp<=0){die();render();return}
   if(checkWin()){render();return}
   b.turn++;b.energy=Math.max(1,3+(b.energyNext||0)+(b.energyPerTurn||0)-(b.netNext?1:0));b.energyNext=0;

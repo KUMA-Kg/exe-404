@@ -16,7 +16,7 @@ var SAVE_KEY="exe404-save-v8";
 var S=null;
 function freshMeta(){return{bodies:0,deaths:0,clears:0}}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{var raw=localStorage.getItem(SAVE_KEY);if(raw){S=JSON.parse(raw);return true}}catch(e){}return false}
+function load(){try{var raw=localStorage.getItem(SAVE_KEY);if(raw){S=JSON.parse(raw);if(S.battle&&S.run&&S.run.demonTurns>0)S.battle.stage=2;return true}}catch(e){}return false}
 function newState(){return{screen:"title",meta:freshMeta(),run:null,battle:null,reward:null,incentiveChoices:null,altarMode:null,supplyDelete:null,uid:1,lastLayer:0}}
 function uid(){return S.uid++}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
