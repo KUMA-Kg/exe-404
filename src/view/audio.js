@@ -209,6 +209,7 @@ var BGM_ENDING={title:"kime",battle:"kime",mid34:"kime",mid567:"hazushi",deep:"h
 var BGM_ROOTS_SEC=[[110,87.31,130.81,98],[110,110,87.31,98],
                    [87.31,110,146.83,82.41],[110,87.31,98,82.41]]; /* Am F C G / Am Am F G / F Am Dm E / Am F G E */
 var bgm={mode:null,bpm:0,step:0,next:0,timer:null,gain:null,echo:null,noiseBuf:null,notes:0};
+var BGM_GAIN=0.35; /* BGM音量: 旧0.5の3割減（熊谷指示2026-12-19）。SEはmaster直結のまま不変 */
 function bgmMode(){
   if(muted||typeof S==="undefined"||!S)return null;
   if(S.screen==="death")return "death";
@@ -227,7 +228,7 @@ function bgmBus(ac){
      1-second noise buffer, accumulating thousands of live delay lines until
      the audio graph crackled after a few minutes (熊谷報告2026-12-17). */
   if(bgm.gain&&bgm.gain.context===ac)return bgm.gain;
-  var g=ac.createGain();g.gain.value=0.5;g.connect(master(ac));
+  var g=ac.createGain();g.gain.value=BGM_GAIN;g.connect(master(ac));
   var delay=ac.createDelay(1);delay.delayTime.value=60/(175*2/3)*0.75; /* dotted-8th cave echo */
   var fb=ac.createGain();fb.gain.value=0.34;
   var df=ac.createBiquadFilter();df.type="lowpass";df.frequency.value=2600;
@@ -553,7 +554,7 @@ function updateMusic(){
       if(bgm.echo)bgm.echo.delayTime.setTargetAtTime(60/bgm.bpm*0.75,AC.currentTime,0.1);
     }
   }else bgm.pending=null;
-  if(bgm.gain)bgm.gain.gain.setTargetAtTime(0.5,AC.currentTime,0.05);
+  if(bgm.gain)bgm.gain.gain.setTargetAtTime(BGM_GAIN,AC.currentTime,0.05);
   if(!bgm.timer)bgm.timer=setInterval(bgmTick,27);
   bgmTick();
 }
