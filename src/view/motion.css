@@ -2474,3 +2474,11 @@ body[data-scr=altar] .screen,body[data-scr=death] .screen{
 .head-top .desire-meter.full i{animation:desire-full .8s steps(2,end) infinite alternate}
 @keyframes desire-full{from{filter:brightness(.85)}to{filter:brightness(1.25)}}
 @media(prefers-reduced-motion:reduce){.head-top .desire-meter i{transition:none;animation:none}}
+
+/* 2026-12-19 不要回路の切除：選択中の札が分かる行＋選択画面の詰め */
+.deck-row.selected{background:rgba(215,58,47,.14);outline:3px solid #d73a2f;outline-offset:-3px}
+.thin-screen .choices{margin-top:0}
+.thin-screen .section-h{padding-top:14px}
+.btn[disabled]{opacity:.45}
+.thin-screen .deck-row{padding:5px 4px;min-height:36px;font-size:12.5px}
+.thin-screen .choices{gap:8px;padding-top:8px}

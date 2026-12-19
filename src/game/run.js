@@ -17,21 +17,25 @@ var S=null;
 function freshMeta(){return{bodies:0,deaths:0,clears:0}}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{var raw=localStorage.getItem(SAVE_KEY);if(raw){S=JSON.parse(raw);if(S.battle&&S.run&&S.run.demonTurns>0)S.battle.stage=2;return true}}catch(e){}return false}
-function newState(){return{screen:"title",meta:freshMeta(),run:null,battle:null,reward:null,incentiveChoices:null,altarMode:null,supplyDelete:null,uid:1,lastLayer:0}}
+function newState(){return{screen:"title",meta:freshMeta(),run:null,battle:null,reward:null,incentiveChoices:null,altarMode:null,supplyDelete:null,thinPick:null,uid:1,lastLayer:0}}
 function uid(){return S.uid++}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function sample(a,n){return shuffle(a.slice()).slice(0,n)}
 /* 初期デッキ10枚：攻撃・起動5／照準・防御4／執行1 */
 function starterDeck(){return["issei","issei","issei","issei","issei","kaisen","kaisen","kaisen","kaisen","heirei"].map(function(id){return{id:id,up:false}})}
-function startRun(incentiveId){
+/* 不要回路の切除で選べる開始デッキ（初期10枚＋継承札があればそれも含む） */
+function thinDeckPreview(){var d=starterDeck();if(S.meta.inherit&&CARDS[S.meta.inherit.id])d.push({id:S.meta.inherit.id,up:!!S.meta.inherit.up});return d}
+function startRun(incentiveId,thinIdx){
   var run={hp:66,maxhp:66,deck:starterDeck(),layer:1,desire:0,shards:0,cool:false,armor:false,weakfoe:false,choices:null,elite:false,kills:0,afterRest:false,afterSupply:false,demonTurns:0,seen:[],encounter:null,rareOffset:0,corpse:null};
   if(incentiveId==="hp"){run.maxhp+=8;run.hp+=8}
   if(incentiveId==="shard")run.shards=Math.min(SHARD_MAX,run.shards+2);
   if(incentiveId==="uncommon"){var uncommons=POOL.filter(function(id){return CARDS[id].rarity==="uncommon"});run.deck.push({id:pick(uncommons),up:false})}
   if(incentiveId==="weakfoe")run.weakfoe=true;
-  if(incentiveId==="thin"){var idx=run.deck.findIndex(function(d){return d.id==="issei"});if(idx>=0)run.deck.splice(idx,1)}
   if(S.meta.inherit&&CARDS[S.meta.inherit.id]){run.deck.push({id:S.meta.inherit.id,up:!!S.meta.inherit.up});S.meta.inherit=null}
+  /* 切除は選択画面で選んだ1枚だけを消す（2026-12-19 熊谷報告：選んだ札が見えなかった）。
+     thinIdx未指定の旧経路（自動プレイ等）は従来どおり一斉照会を1枚消す */
+  if(incentiveId==="thin"){var idx=(typeof thinIdx==="number"&&thinIdx>=0&&thinIdx<run.deck.length)?thinIdx:run.deck.findIndex(function(d){return d.id==="issei"});if(idx>=0)run.deck.splice(idx,1)}
   if(S.meta.clears>0)run.desire=S.meta.clears*4;
   if(incentiveId==="desire")run.desire+=10;
   S.run=run;S.battle=null;S.reward=null;genChoices();S.screen="map";save();
@@ -82,7 +86,14 @@ function nextLayer(){
 /* ============ 画面のボタンから呼ぶ操作（分割前はクリック処理の中にあった。処理の順番は同じ） ============ */
 function newGame(){S.incentiveChoices=sample(INCENTIVES,3).map(function(x){return x.id});S.screen="mother";emit(EV.NEW_GAME,{});save();render()}
 function startCore101(){S.run.layer=10;S.stage101=0;S.run.encounter={main:"core",companions:[]};startBattle("core101")}
-function continueRun(){if(S.screen==="stage101"&&!S.battle){render();return}if(S.screen==="epilogue"){render();return}if(S.screen==="supply"||S.screen==="altar"){emit(EV.RESUME,{});render();return}S.screen=S.battle?"battle":(S.reward?"reward":"map");if(S.screen==="map"&&(!S.run.choices||S.run.choices.length!==3||typeof S.run.choices[0]==="string"))genChoices();emit(EV.RESUME,{});render()}
+/* 支給の選択。不要回路の切除だけは、消す札を選ぶ画面を挟む */
+function chooseIncentive(id){
+  if(id==="thin"){S.thinPick={from:S.screen,sel:null};S.screen="thin";save();render();return}
+  startRun(id);render()}
+function thinPickSelect(i){if(!S.thinPick)return;S.thinPick.sel=i;save();render()}
+function thinConfirm(){if(!S.thinPick||typeof S.thinPick.sel!=="number")return;var idx=S.thinPick.sel;S.thinPick=null;emit(EV.CARD_REMOVED,{});startRun("thin",idx);render()}
+function thinCancel(){var from=(S.thinPick&&S.thinPick.from)||"mother";S.thinPick=null;S.screen=from;save();render()}
+function continueRun(){if(S.screen==="stage101"&&!S.battle){render();return}if(S.screen==="epilogue"){render();return}if(S.screen==="supply"||S.screen==="altar"||S.screen==="thin"){emit(EV.RESUME,{});render();return}S.screen=S.battle?"battle":(S.reward?"reward":"map");if(S.screen==="map"&&(!S.run.choices||S.run.choices.length!==3||typeof S.run.choices[0]==="string"))genChoices();emit(EV.RESUME,{});render()}
 function reviveBody(){S.screen="mother";emit(EV.REVIVE,{});save();render()}
 function chooseNode(kind,idx){
   var choice=(S.run.choices||[])[idx];

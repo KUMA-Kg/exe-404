@@ -294,6 +294,21 @@ function renderMother(){
   +'<div class="bigres-merged">'+bigLineHTML("supply",(S.meta&&S.meta.clears||0)+(S.run?S.run.layer:0))
   +'<p class="tagline">悪魔はまだ穴の底にいる。新しい素体へ光と信号が流れ込み、前の個体の記録と、借りていた肉の癖が1つ継承される。これは猿側ローカルネットワークへ侵入するための支給だ。ビッグリソースの支給を1つ選べ。目的は、ボスが持つコアを砕くこと。</p>'+rumorHTML(false,0)+'</div></div>';
 }
+function renderThin(){
+  var deck=thinDeckPreview();
+  var sel=(S.thinPick&&typeof S.thinPick.sel==="number")?S.thinPick.sel:null;
+  var rows=deck.map(function(d,i){
+    var c=CARDS[d.id];
+    var inherit=(i>=10)?"・継承":"";
+    return '<button class="deck-row'+(sel===i?" selected":"")+'" style="border-left:8px solid '+rarityColor(c.rarity)+'" data-act="thin-pick" data-idx="'+i+'" aria-pressed="'+(sel===i)+'"><span>'+esc(c.name)+(d.up?"＋":"")+' <small style="color:var(--dim)">コスト'+(c.cost>9?"×":c.cost)+"｜"+c.type+(c.stage>=0?"・"+STAGE[c.stage]:"")+inherit+"｜"+esc(c.desc)+'</small></span><span>'+(sel===i?"選択中":"切除")+'</span></button>';
+  }).join("");
+  var selName=(sel!==null&&deck[sel])?CARDS[deck[sel].id].name+(deck[sel].up?"＋":""):null;
+  return '<div class="screen thin-screen">'
+  +'<div class="section-h"><div class="kicker">BIG RESOURCE ／ 不要回路の切除</div><h2>切除する札を選べ</h2><p>開始デッキ'+deck.length+'枚から、取り除く札を1枚選べ。選んでから確定する。薄いデッキは、強い。</p></div>'
+  +'<div class="choices"><div class="overlay" style="position:static;background:none;padding:0"><div class="box" style="max-height:none">'+rows+'</div></div>'
+  +'<button class="btn red" data-act="thin-confirm"'+(sel===null?" disabled":"")+'>'+(selName?esc(selName)+"を切除して降下":"札を選んでください")+'</button>'
+  +'<button class="btn ghost" data-act="thin-cancel">戻る（支給を選び直す）</button></div></div>';
+}
 var NODE_INFO={
   battle:{t:"戦闘",d:"勝てば札を1枚選べる。肉も借りられる。"},
   elite:{t:"強敵",d:"HP×"+ELITE_HP+"・攻撃+"+ELITE_ATK+"。欲望攻撃（攻撃＋欲望+"+ELITE_DESIRE_ATK+"）を持つ。取り巻き付き。勝てばレア率5%・回復+7・チップは50%で+1・最大HP+"+ELITE_MAXHP+"。"},
@@ -1038,11 +1053,12 @@ function render(){
   /* v6正本：画面ごとの背景（CSSが body[data-scr] と --scr-bg で使う）。タイトル・クリアは title-bg、死亡は青い炎の層、継承は祭壇、休憩は穴の市場 */
   var bgLayer=Math.max(1,Math.min(10,(S.run&&S.run.layer)||1));
   if(document.body&&document.body.setAttribute)document.body.setAttribute("data-scr",S.screen);
-  document.documentElement.style.setProperty("--scr-bg","url("+absURL(S.screen==="death"?UI_ART.deathBlueFlame:(S.screen==="mother"?BOARD_ART.layer10:(S.screen==="altar"?BOARD_ART.layer567:(S.screen==="supply"?UI_ART.supplyPink:boardFor(bgLayer)))))+")");
+  document.documentElement.style.setProperty("--scr-bg","url("+absURL(S.screen==="death"?UI_ART.deathBlueFlame:((S.screen==="mother"||S.screen==="thin")?BOARD_ART.layer10:(S.screen==="altar"?BOARD_ART.layer567:(S.screen==="supply"?UI_ART.supplyPink:boardFor(bgLayer)))))+")");
   if(S.screen!=="battle"&&typeof FXQ!=="undefined")FXQ.flush();
   var html="";
   if(S.screen==="title")html=renderTitle();
   else if(S.screen==="mother")html=renderMother();
+  else if(S.screen==="thin")html=renderThin();
   else if(S.screen==="map")html=renderMap();
   else if(S.screen==="battle")html=renderBattle();
   else if(S.screen==="reward")html=renderReward();
@@ -1149,7 +1165,10 @@ document.addEventListener("click",function(ev){
   if(act==="continue"){continueRun();return}
   if(act==="newgame"){newGame();return}
   if(act==="revive"){reviveBody();return}
-  if(act==="incentive"){SND.notify();startRun(el.getAttribute("data-id"));render();return}
+  if(act==="incentive"){SND.notify();chooseIncentive(el.getAttribute("data-id"));return}
+  if(act==="thin-pick"){SND.tap();thinPickSelect(parseInt(el.getAttribute("data-idx"),10));return}
+  if(act==="thin-confirm"){SND.notify();thinConfirm();return}
+  if(act==="thin-cancel"){SND.tap();thinCancel();return}
   if(act==="node"){var nk=el.getAttribute("data-kind");
     if(nk!=="altar"&&nk!=="supply")SND.footsteps(); /* 敵選択時だけ足音。祭壇・補給では鳴らさない */
     chooseNode(nk,parseInt(el.getAttribute("data-idx"),10));return}
