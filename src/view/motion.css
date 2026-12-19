@@ -2455,3 +2455,22 @@ body[data-scr=altar] .screen,body[data-scr=death] .screen{
 .board-strip img{object-position:center 62%}
 .reward-screen .board-strip img{object-position:center 72%}
 
+/* ===== 長押しバナー下部の次行動＋欲望の赤ゲージ（2026-12-19熊谷指示） ===== */
+.tip-next{display:flex;align-items:center;gap:5px;margin-top:6px;padding-top:6px;border-top:2px solid rgba(255,255,255,.35);font-size:12.5px}
+.tip-next>span{font-weight:900;color:var(--dq-y,#ffe98a)}
+.tip-next .dm-ic{width:18px;height:18px}
+.tip-next .dm-ic svg{width:14px;height:14px}
+.tip-next .dm-ic.dm-k{font-size:13px}
+.tip-next b{font-weight:900;letter-spacing:.06em}
+/* ピル（order2）の直下にゲージ（order1）、その下に状態アイコン（order0） */
+.combat .hero-side .head-top .hero-intent{order:2}
+.head-top .desire-meter{order:1;flex:none;display:block;width:84px;height:9px;box-sizing:border-box;
+  background:repeating-linear-gradient(90deg,#2a0d12 0 15px,#000 15px 17px);
+  border:2px solid #fff;box-shadow:0 0 0 2px #000,2px 2px 0 2px rgba(0,0,0,.5);overflow:hidden}
+.head-top .desire-meter i{display:block;height:100%;width:0;
+  background:linear-gradient(180deg,#ff7a6b 0 45%,#e02335 45% 100%);
+  transition:width .45s ease}
+.head-top .desire-meter.full{box-shadow:0 0 0 2px #000,0 0 10px 2px rgba(230,35,53,.85)}
+.head-top .desire-meter.full i{animation:desire-full .8s steps(2,end) infinite alternate}
+@keyframes desire-full{from{filter:brightness(.85)}to{filter:brightness(1.25)}}
+@media(prefers-reduced-motion:reduce){.head-top .desire-meter i{transition:none;animation:none}}

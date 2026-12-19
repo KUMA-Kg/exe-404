@@ -404,6 +404,38 @@ function intentLabel(e,head){
   if(it.t==="healall")return{ico:"回",txt:"全体回復"+it.v,calm:true};
   return{ico:"回",txt:"回復"+it.v,calm:true};
 }
+/* 長押しバナー下部の「次行動」表示（2026-12-19熊谷承認の一覧）。
+   アイコンは頭上予告と同じ統一セット。複合行動は2つ並べ、ラベルは5文字以内。 */
+function nextAction(e){
+  var it=intentOf(e);
+  if(S.battle&&S.battle.kind==="core101")return{icons:["katana"],label:"一撃必殺"};
+  switch(it.t){
+    case "atk":return{icons:["katana"],label:(it.hits>1?"多段攻撃":"攻撃する")};
+    case "desireatk":return{icons:["yoku","katana"],label:"欲を焚く"};
+    case "curse":return{icons:["noroi"],label:"呪い付与"};
+    case "curseatk":return{icons:["noroi","katana"],label:"呪い攻撃"};
+    case "block":return{icons:["shield"],label:(it.menace?"威圧防御":"防御する")};
+    case "blockbuff":return{icons:["shield","str"],label:(it.menace?"威圧強化":"防御強化")};
+    case "blockall":return{icons:["shield"],label:"全体防御"};
+    case "buff":return{icons:["str"],label:"攻撃強化"};
+    case "buffall":return{icons:["str"],label:"全体強化"};
+    case "heal":return{icons:["heart"],label:"回復する"};
+    case "healall":return{icons:["heart"],label:"全体回復"};
+    case "summon":return{icons:["orb"],label:"召喚する"};
+    case "steal":return{icons:["chip"],label:((S.run&&S.run.shards>0)?"チップ盗む":"取り立て")};
+    case "procback":return{icons:["sho"],label:"手順干渉"};
+    case "net":return{icons:["hand"],label:"網を打つ"};
+    case "pweak":return{icons:["weak"],label:"攻撃弱体"};
+  }
+  return null;
+}
+function nextActionHTML(e){
+  var na=nextAction(e);
+  if(!na)return"";
+  return '<div class="tip-next"><span>次行動</span>'
+    +na.icons.map(function(k){return dmIcon(k)}).join("")
+    +'<b>'+na.label+'</b></div>';
+}
 /* thick HP plate shared by hero and enemies: shield + segmented bar + numbers + preview */
 function hpPlate(kind,hp,maxhp,block,prev,prevDemon,subLeft,subRight,animFrom,plateW,predHTML){
   hp=Math.max(0,hp);
@@ -472,7 +504,7 @@ var tipWho=null,tipBattle=null,slotBattle=null,slotN=0,slotOf=[],slotHolder=[];
 function tipPanelHTML(b,r){
   if(tipBattle!==b){tipWho=null;tipBattle=b}
   if(tipWho===null)return"";
-  var name,hp,mx,blk,list,extra="";
+  var name,hp,mx,blk,list,extra="",nextHTML="";
   if(tipWho==="hero"){
     name="EXE-404＋肉";hp=r.hp;mx=r.maxhp;blk=b.block;list=heroStatList(b,r);
     extra=demonActive()?"悪魔化中 残り"+r.demonTurns+"ターン・欲望 "+r.desire+"/"+DEMON_THRESHOLD
@@ -481,14 +513,15 @@ function tipPanelHTML(b,r){
     var e=b.enemies[tipWho];
     if(!e||e.hp<=0){tipWho=null;return""}
     name=e.name;hp=e.hp;mx=e.maxhp;blk=e.block;list=foeStatList(e);
-    extra=(e.ai?"役割："+e.ai+"／":"")+"次の行動 "+intentLabel(e).txt+(e.stolenChips>0?"／盗んだチップ×"+e.stolenChips+"保持（倒すと取り戻せる）":"")+(ENEMY_RUMOR[e.id]?"／噂：「"+ENEMY_RUMOR[e.id]+"」":"");
+    extra=[e.ai?"役割："+e.ai:"",e.stolenChips>0?"盗んだチップ×"+e.stolenChips+"保持（倒すと取り戻せる）":"",ENEMY_RUMOR[e.id]?"噂：「"+ENEMY_RUMOR[e.id]+"」":""].filter(Boolean).join("／");
+    nextHTML=nextActionHTML(e);
   }
   var rows=list.length?list.map(function(x){
     return '<li><span class="tip-ic">'+statIconHTML(x.k)+(x.n?'<em>'+x.n+'</em>':"")+'</span><div><b>'+esc(x.t)+'</b><p>'+esc(x.d)+'</p></div></li>';
   }).join(""):'<li class="none"><div><b>状態異常なし</b></div></li>';
   return '<div class="tip-panel" role="status" aria-label="'+esc(name)+'の状態" data-key="tip"><div class="tip-head"><b>'+esc(name)+'</b>'
     +'<span>HP '+hp+'/'+mx+'・防御 '+blk+'</span></div>'
-    +'<div class="tip-sub">'+esc(extra)+'</div><ul class="tip-list">'+rows+'</ul></div>';
+    +(extra?'<div class="tip-sub">'+esc(extra)+'</div>':"")+'<ul class="tip-list">'+rows+'</ul>'+nextHTML+'</div>';
 }
 function renderBattle(){
   var b=S.battle,r=S.run,def=b.enemies[0]||ENEMY_BY_ID.core;
@@ -638,6 +671,9 @@ function renderBattle(){
   var eyeT=demonActive()?1:Math.max(0,Math.min(1,r.desire/DEMON_THRESHOLD));
   var eyesHTML=eyeT>0?'<div class="hero-eyes'+(demonActive()?" max":"")+'" style="--et:'+eyeT.toFixed(3)+'" aria-hidden="true"><i></i><i></i></div>':"";
   var pillStyle=demonActive()?"":' style="background:rgb(255,'+Math.round(233-desireT*150)+','+Math.round(220-desireT*165)+')"';
+  /* 悪魔化/欲望ピルの下の赤ゲージ（2026-12-19熊谷指示）：欲望/20で左から溜まり、悪魔化中は満タン */
+  var meterPct=demonActive()?100:Math.max(0,Math.min(100,r.desire/DEMON_THRESHOLD*100));
+  var desireMeterHTML='<span class="desire-meter'+(demonActive()?" full":"")+'" role="img" aria-label="'+(demonActive()?"悪魔化中・ゲージ満タン":"欲望ゲージ "+r.desire+"/"+DEMON_THRESHOLD)+'"><i style="width:'+meterPct.toFixed(1)+'%"></i></span>';
   var sparks=[[-52,-38],[-30,34],[48,-30],[58,26],[-62,6],[36,48]].map(function(d,i){
     return '<span class="spark" style="--dx:'+d[0]+'px;--dy:'+d[1]+'px;animation-delay:'+(i*0.03)+'s"></span>'}).join("");
   var shieldGainHTML=(shieldGainFx&&Date.now()-shieldGainFx.at<1000&&!heroFx)
@@ -684,6 +720,7 @@ function renderBattle(){
   +'<div class="hero-port" data-act="hero-tip" role="button" aria-label="主人公の状態を見る">'+(demonActive()?'<i class="glow glow-demon'+(demonImpact?" burst":"")+'" aria-hidden="true"></i>':(desireT>0?'<i class="glow glow-demon faint" style="opacity:'+(desireT*0.5).toFixed(2)+'" aria-hidden="true"></i>':""))+'<div class="breath"><img src="'+form.img+'" alt="'+form.alt+'" draggable="false"><div class="head-anchor"><div class="head-top">'+(demonActive()
     ?'<span class="hero-intent demon-pill">'+dmIcon("demon")+'悪魔化 残り'+r.demonTurns+'T・毎T−'+DEMON_TICK+'</span>'
     :'<span class="hero-intent'+(r.desire>=15?" hot":"")+'"'+pillStyle+'>'+dmIcon("yoku")+'欲望 '+r.desire+"/"+DEMON_THRESHOLD+'</span>')
+  +desireMeterHTML
   +statRowHTML(heroStatList(b,r).filter(function(x){return !x.info}))+'</div></div>'+eyesHTML+'</div>'
   +(!demonActive()&&desireT>0?'<span class="screen-glow" style="opacity:'+(desireT*0.8).toFixed(2)+'" aria-hidden="true"></span>':"")+clawHTML+shieldGainHTML+healHTML+'</div>'
   +'<div class="nm">'+form.nm+'</div>'+(function(){var f=corpseFx();
@@ -701,7 +738,7 @@ function renderBattle(){
   +((enemyPhase||n===0||selectedIdx===0)?' disabled':"")
   +'><span class="ha-chev" aria-hidden="true">◀</span><span class="ha-label">前の札</span></button>'
   +'<div class="energy-orb" aria-label="行動 '+b.energy+'"><span class="px-num" aria-hidden="true">'+String(b.energy).split("").map(function(d){return '<img src="assets/ui/digits/digit-'+d+'.png" alt="">'}).join("")+'</span><span>行動 / 3</span></div>'
-  +'<div class="pile draw-pile" aria-label="山札 '+b.drawPile.length+'枚"><b>'+b.drawPile.length+'</b>山札</div>'
+  +'<button class="pile draw-pile" data-act="pile" data-kind="draw" aria-label="山札 '+b.drawPile.length+'枚の中身を見る"><b>'+b.drawPile.length+'</b>山札</button>'
   +'</div>'
   +'<div class="hand-fan'+(selectedIdx!==null?" has-selection":"")+'">'+hand+'</div>'
   +'<div class="rail rail-right">'
@@ -914,14 +951,17 @@ function overlayHTML(){
   }
   if(overlay&&overlay.indexOf("pile-")===0&&S.battle){
     var kind=overlay.slice(5),b=S.battle;
-    var conf={draw:["山札","引く札。捨札は山札が尽きたら混ざって戻る。",b.drawPile],
+    var conf={draw:["山札","山札（プール）の中身。引く順番は見えない。捨札は山札が尽きたら混ざって戻る。",b.drawPile],
       discard:["捨札（再利用）","山札が尽きたら混ざって山札に戻り、また引ける。",b.discard],
       exhaust:["廃棄札（この戦闘中使えない）","焼却・廃棄した札。この戦闘中は戻らない。次の戦闘ではデッキに戻る。",b.exhaustPile||[]]}[kind];
     var counts={};conf[2].forEach(function(d){var k=d.id+(d.up?"+":"");counts[k]=(counts[k]||0)+1});
-    var rows=Object.keys(counts).sort().map(function(k){
+    var rows=Object.keys(counts).sort(function(a,b2){
+      var ca=CARDS[a.replace(/\+$/,"")],cb=CARDS[b2.replace(/\+$/,"")];
+      return (ca.cost-cb.cost)||ca.name.localeCompare(cb.name,"ja");
+    }).map(function(k){
       var up=k.endsWith("+"),id=up?k.slice(0,-1):k,c=CARDS[id];
-      return '<div class="deck-row" style="border-left:8px solid '+rarityColor(c.rarity)+'"><span>'+esc(c.name)+(up?"＋":"")+' <small style="color:var(--dim)">'+c.type+(c.stage>=0?"・"+STAGE[c.stage]:"")+"｜"+esc(c.desc)+'</small></span><span>×'+counts[k]+'</span></div>';
-    }).join("")||'<p style="font-size:13px;line-height:1.8">まだ無い。</p>';
+      return '<div class="deck-row" style="border-left:8px solid '+rarityColor(c.rarity)+'"><span>'+esc(c.name)+(up?"＋":"")+' <small style="color:var(--dim)">コスト'+(c.cost>9?"×":c.cost)+"｜"+c.type+(c.stage>=0?"・"+STAGE[c.stage]:"")+"｜"+esc(c.desc)+'</small></span><span>×'+counts[k]+'</span></div>';
+    }).join("")||'<p style="font-size:13px;line-height:1.8">'+(kind==="draw"?"山札は空。次に引くとき、捨札が混ざって山札に戻る。":"まだ無い。")+'</p>';
     return '<div class="overlay"><div class="box"><h3>'+conf[0]+"（"+conf[2].length+'枚）</h3>'
     +'<p style="font-size:12.5px;font-weight:700;line-height:1.8">'+conf[1]+'</p>'+rows
     +'<button class="btn" data-act="close-overlay" style="width:100%;margin-top:14px">閉じる</button></div></div>';
