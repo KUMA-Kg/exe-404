@@ -294,14 +294,37 @@ function renderMother(){
   +'<div class="bigres-merged">'+bigLineHTML("supply",(S.meta&&S.meta.clears||0)+(S.run?S.run.layer:0))
   +'<p class="tagline">悪魔はまだ穴の底にいる。新しい素体へ光と信号が流れ込み、前の個体の記録と、借りていた肉の癖が1つ継承される。これは猿側ローカルネットワークへ侵入するための支給だ。ビッグリソースの支給を1つ選べ。目的は、ボスが持つコアを砕くこと。</p>'+rumorHTML(false,0)+'</div></div>';
 }
+/* カード一覧グリッド（2026-12-19熊谷指示）: 横4種類・縦は種類数分、カード画像＋×枚数、同名まとめ、強化（＋）は別種類 */
+function cardGridHTML(entries,opts){
+  opts=opts||{};
+  var groups={},order=[];
+  entries.forEach(function(e){
+    var k=e.d.id+(e.d.up?"+":"")+(e.tag?"|"+e.tag:"");
+    if(!groups[k]){groups[k]={id:e.d.id,up:!!e.d.up,tag:e.tag||"",n:0,idxs:[]};order.push(groups[k])}
+    groups[k].n++;groups[k].idxs.push(e.i);
+  });
+  order.sort(function(a,b){var ca=CARDS[a.id],cb=CARDS[b.id];
+    return (ca.cost-cb.cost)||ca.name.localeCompare(cb.name,"ja")||((a.up?1:0)-(b.up?1:0))});
+  var cells=order.map(function(g){
+    var c=CARDS[g.id];
+    var sel=(opts.selIdx!==undefined&&opts.selIdx!==null&&g.idxs.indexOf(opts.selIdx)>=0);
+    var inner='<span class="cg-art"><img src="'+cardArt(c.id)+'" alt="'+esc(c.name)+'のイラスト" draggable="false">'
+      +'<span class="cg-count">\u00d7'+g.n+'</span></span>'
+      +'<span class="cg-name">'+esc(c.name)+(g.up?"\uff0b":"")+(g.tag?'<small>'+esc(g.tag)+'</small>':"")+'</span>'
+      +'<span class="cg-meta">コスト'+(c.cost>9?"\u00d7":c.cost)+"\uff5c"+c.type+(c.stage>=0?"\u30fb"+STAGE[c.stage]:"")+'</span>'
+      +(opts.act?'<span class="cg-act">'+(sel?"選択中":opts.actionLabel)+'</span>':"");
+    var style='border-color:'+rarityColor(c.rarity);
+    if(opts.act)return '<button class="cg-cell'+(sel?" selected":"")+'" style="'+style+'" data-act="'+opts.act+'" data-idx="'+g.idxs[0]+'" aria-pressed="'+sel+'" aria-label="'+esc(c.name)+(g.up?"\uff0b":"")+" \u00d7"+g.n+"\u3001"+opts.actionLabel+'">'+inner+'</button>';
+    return '<div class="cg-cell" style="'+style+'" title="'+esc(c.desc)+'">'+inner+'</div>';
+  }).join("");
+  return '<div class="card-grid">'+cells+'</div>';
+}
+function deckEntries(deck){return deck.map(function(d,i){return{d:d,i:i}})}
 function renderThin(){
   var deck=thinDeckPreview();
   var sel=(S.thinPick&&typeof S.thinPick.sel==="number")?S.thinPick.sel:null;
-  var rows=deck.map(function(d,i){
-    var c=CARDS[d.id];
-    var inherit=(i>=10)?"・継承":"";
-    return '<button class="deck-row'+(sel===i?" selected":"")+'" style="border-left:8px solid '+rarityColor(c.rarity)+'" data-act="thin-pick" data-idx="'+i+'" aria-pressed="'+(sel===i)+'"><span>'+esc(c.name)+(d.up?"＋":"")+' <small style="color:var(--dim)">コスト'+(c.cost>9?"×":c.cost)+"｜"+c.type+(c.stage>=0?"・"+STAGE[c.stage]:"")+inherit+"｜"+esc(c.desc)+'</small></span><span>'+(sel===i?"選択中":"切除")+'</span></button>';
-  }).join("");
+  var rows=cardGridHTML(deck.map(function(d,i){return{d:d,i:i,tag:(i>=10?"継承":"")}}),
+    {act:"thin-pick",selIdx:sel,actionLabel:"切除"});
   var selName=(sel!==null&&deck[sel])?CARDS[deck[sel].id].name+(deck[sel].up?"＋":""):null;
   return '<div class="screen thin-screen">'
   +'<div class="section-h"><div class="kicker">BIG RESOURCE ／ 不要回路の切除</div><h2>切除する札を選べ</h2><p>開始デッキ'+deck.length+'枚から、取り除く札を1枚選べ。選んでから確定する。薄いデッキは、強い。</p></div>'
@@ -819,11 +842,8 @@ function renderAltar(){
     +'<button class="choice" data-act="altar" data-mode="delete"><b>回路を切除する</b><span>デッキから札を1枚取り除く。薄いデッキは、強い。</span></button>'
     +'<button class="choice" data-act="altar" data-mode="upgrade"><b>回路を焼き直す</b><span>札を1枚強化する（数値+3）。</span></button></div>';
   }else{
-    var rows=S.run.deck.map(function(d,i){
-      var c=CARDS[d.id];
-      if(mode==="upgrade"&&d.up)return"";
-      return '<button class="deck-row" style="border-left:8px solid '+rarityColor(c.rarity)+'" data-act="altar-pick" data-idx="'+i+'"><span>'+esc(c.name)+(d.up?"＋":"")+' <small style="color:var(--dim)">'+c.type+(c.stage>=0?"・"+STAGE[c.stage]:"")+'</small></span><span>'+(mode==="delete"?"切除":"強化")+'</span></button>';
-    }).join("");
+    var rows=cardGridHTML(deckEntries(S.run.deck).filter(function(e){return !(mode==="upgrade"&&e.d.up)}),
+      {act:"altar-pick",actionLabel:(mode==="delete"?"切除":"強化")});
     body='<div class="choices"><div class="overlay" style="position:static;background:none;padding:0"><div class="box" style="max-height:none">'+rows+'</div></div>'
     +'<button class="btn ghost" data-act="altar-back">戻る</button></div>';
   }
@@ -839,10 +859,7 @@ function renderSupply(){
     }
     body='<div class="choices">'+btns+'</div>';
   }else{
-    var rows=S.run.deck.map(function(d,i){
-      var c=CARDS[d.id];
-      return '<button class="deck-row" style="border-left:8px solid '+rarityColor(c.rarity)+'" data-act="supply-pick" data-idx="'+i+'"><span>'+esc(c.name)+(d.up?"＋":"")+' <small style="color:var(--dim)">'+c.type+(c.stage>=0?"・"+STAGE[c.stage]:"")+'</small></span><span>削除（チップ'+SUPPLY_DELETE_COST+'）</span></button>';
-    }).join("");
+    var rows=cardGridHTML(deckEntries(S.run.deck),{act:"supply-pick",actionLabel:"削除"});
     body='<div class="choices"><div class="overlay" style="position:static;background:none;padding:0"><div class="box" style="max-height:none">'+rows+'</div></div>'
     +'<button class="btn ghost" data-act="supply-finish">ここで終える（残り'+left+'枚は削除しない）</button></div>';
   }
@@ -970,12 +987,7 @@ function overlayHTML(){
     +'<button class="btn" data-act="close-overlay" style="width:100%;margin-top:14px">閉じる</button></div></div>';
   }
   if(overlay==="deck"&&S.run){
-    var counts={};
-    S.run.deck.forEach(function(d){var k=d.id+(d.up?"+":"");counts[k]=(counts[k]||0)+1});
-    var rows=Object.keys(counts).sort().map(function(k){
-      var up=k.endsWith("+"),id=up?k.slice(0,-1):k,c=CARDS[id];
-      return '<div class="deck-row" style="border-left:8px solid '+rarityColor(c.rarity)+'"><span>'+esc(c.name)+(up?"＋":"")+' <small style="color:var(--dim)">'+c.type+(c.stage>=0?"・"+STAGE[c.stage]:"")+"｜"+esc(c.desc)+'</small>'+dmgBadgeHTML({id:id,up:up})+cardLineHTML(c)+'</span><span>×'+counts[k]+'</span></div>';
-    }).join("");
+    var rows=cardGridHTML(deckEntries(S.run.deck));
     return '<div class="overlay"><div class="box"><h3>デッキ（'+S.run.deck.length+'枚）</h3>'+rows
     +'<button class="btn" data-act="close-overlay" style="width:100%;margin-top:14px">閉じる</button></div></div>';
   }
@@ -984,14 +996,7 @@ function overlayHTML(){
     var conf={draw:["山札","山札（プール）の中身。引く順番は見えない。捨札は山札が尽きたら混ざって戻る。",b.drawPile],
       discard:["捨札（再利用）","山札が尽きたら混ざって山札に戻り、また引ける。",b.discard],
       exhaust:["廃棄札（この戦闘中使えない）","焼却・廃棄した札。この戦闘中は戻らない。次の戦闘ではデッキに戻る。",b.exhaustPile||[]]}[kind];
-    var counts={};conf[2].forEach(function(d){var k=d.id+(d.up?"+":"");counts[k]=(counts[k]||0)+1});
-    var rows=Object.keys(counts).sort(function(a,b2){
-      var ca=CARDS[a.replace(/\+$/,"")],cb=CARDS[b2.replace(/\+$/,"")];
-      return (ca.cost-cb.cost)||ca.name.localeCompare(cb.name,"ja");
-    }).map(function(k){
-      var up=k.endsWith("+"),id=up?k.slice(0,-1):k,c=CARDS[id];
-      return '<div class="deck-row" style="border-left:8px solid '+rarityColor(c.rarity)+'"><span>'+esc(c.name)+(up?"＋":"")+' <small style="color:var(--dim)">コスト'+(c.cost>9?"×":c.cost)+"｜"+c.type+(c.stage>=0?"・"+STAGE[c.stage]:"")+"｜"+esc(c.desc)+'</small></span><span>×'+counts[k]+'</span></div>';
-    }).join("")||'<p style="font-size:13px;line-height:1.8">'+(kind==="draw"?"山札は空。次に引くとき、捨札が混ざって山札に戻る。":"まだ無い。")+'</p>';
+    var rows=(conf[2].length?cardGridHTML(deckEntries(conf[2])):"")||'<p style="font-size:13px;line-height:1.8">'+(kind==="draw"?"山札は空。次に引くとき、捨札が混ざって山札に戻る。":"まだ無い。")+'</p>';
     return '<div class="overlay"><div class="box"><h3>'+conf[0]+"（"+conf[2].length+'枚）</h3>'
     +'<p style="font-size:12.5px;font-weight:700;line-height:1.8">'+conf[1]+'</p>'+rows
     +'<button class="btn" data-act="close-overlay" style="width:100%;margin-top:14px">閉じる</button></div></div>';
